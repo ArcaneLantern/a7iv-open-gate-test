@@ -1,0 +1,120 @@
+{
+ "format": 1,
+ "kit": "A7 IV",
+ "title": "A7 IV open gate",
+ "subtitle": "Firmware 6.02 · memory only: a cold boot (battery out for 10 seconds) returns the camera to stock",
+ "apply": "windows/tools/camera_tests/CT6_memory_read_check/open_gate_apply.py",
+ "sessions": "windows/camera_private",
+ "python": {
+  "windows": "windows/.venv/Scripts/python.exe",
+  "macos": "macos/.venv/bin/python"
+ },
+ "systems": [
+  "windows",
+  "macos"
+ ],
+ "actions": [
+  {
+   "name": "4K open gate (3840 x 2560)",
+   "args": [],
+   "text": "4K open gate for the Sony A7 IV (firmware 6.02): 3840x2560, file headers 3840x2560 (no remux needed), rear screen 3:2 with focus frames, C3 de-squeeze cycle 3:2 / 2:1 / 2.25:1 / 2.4:1."
+  },
+  {
+   "name": "5.7K open gate (5760 x 3840)",
+   "args": [
+    "--real57"
+   ],
+   "text": "5.7K open gate for the Sony A7 IV (firmware 6.02): 5760x3840 at 300 Mbps (use a fast card; --rate100 for the menu's bit rate), no B pictures (no duplicate frames), file headers 5760x3840 (no remux needed; no in-camera playback), rear screen 3:2 with focus frames, C3 de-squeeze cycle 3:2 / 2:1 / 2.25:1 / 2.4:1."
+  }
+ ],
+ "choices": [
+  {
+   "name": "Video system",
+   "default": 0,
+   "options": [
+    {
+     "name": "Ask when it runs",
+     "args": []
+    },
+    {
+     "name": "NTSC (24p)",
+     "args": [
+      "--ntsc"
+     ]
+    },
+    {
+     "name": "PAL (25p, XAVC S 4K only)",
+     "args": [
+      "--pal"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Noise reduction",
+   "default": 0,
+   "options": [
+    {
+     "name": "Ask when it runs",
+     "args": []
+    },
+    {
+     "name": "Keep the camera's noise reduction",
+     "args": [
+      "--nr-on"
+     ]
+    },
+    {
+     "name": "Off: temporal and spatial (two more steps; more, finer grain)",
+     "args": [
+      "--nr-off"
+     ]
+    }
+   ]
+  }
+ ],
+ "boxes": [
+  {
+   "name": "De-Squeeze Display menu",
+   "args": [
+    "--dsq-menu"
+   ],
+   "default": false,
+   "text": "One more step at the end: Sony's De-Squeeze Display item in movie mode (MENU > Display Option) with 3:2, 2:1, 2.25:1, 2.39:1 and 1.33V / 1.5V / 1.6V for an anamorphic lens turned 90 degrees, on a movie custom key. Needs the rear-screen steps (not with --no-lcd32, --no-cycle or --old-lcd). Its earlier build (longer labels) works on the camera; this one, with labels that fit the custom key's list, has not run on a camera yet."
+  },
+  {
+   "name": "Replug between steps",
+   "args": [
+    "--replug"
+   ],
+   "default": false,
+   "text": "The old way: each step in its own USB connection, with an unplug and replug of the cable in between. Off: every step in ONE connection (faster, no replugging)."
+  }
+ ],
+ "extra": [
+  "--no-cycle",
+  "--no-lcd32",
+  "--old-lcd",
+  "--no-meta",
+  "--rate100"
+ ],
+ "modes": [
+  {
+   "name": "Self-test",
+   "args": [
+    "--selftest"
+   ]
+  },
+  {
+   "name": "Dry run",
+   "args": [
+    "--dry-run"
+   ]
+  }
+ ],
+ "before": [
+  "Cold boot the camera (battery out for 10 seconds), then turn it on with the dial on stills.",
+  "USB Connection Mode: Mass Storage. Set Proxy Recording to Off.",
+  "Never power the camera off during the apply; afterwards unplug the cable and turn the dial to movie."
+ ]
+}

@@ -74,6 +74,22 @@ macos/open_gate_4k.command and macos/open_gate_5.7k.command: the same two, on a 
 <p>The scripts ask "Type OFF to switch it off, or press Enter to keep it": typing OFF switches the camera's own movie noise reduction off (temporal and spatial), with two more steps at the end. Expect more, finer grain and no smudging of fine detail, most visible at high ISO (at ISO 12800 about 1.45x the noise in the shadows). Pressing Enter keeps the camera's noise reduction as before. On the command line, <em>--nr-off</em> or <em>--nr-on</em> answers the question in advance. In the Android app it is the "Noise reduction off" check box. Like everything else here it is temporary: a cold boot turns noise reduction back on. It also affects photos taken while it is applied.</p>
 
 
+<h3>One step: everything in one USB connection</h3>
+<p>Since 2026-11-29 every step goes to the camera in <b>one</b> USB connection: no unplugging and replugging between steps, and much faster. You should need to select "Image Transfer (MSC)" far fewer times than before. The steps and their checks are the same as before; the session stops at the first step that does not complete. Before anything is sent, the whole plan runs once on the simulated camera.</p>
+<p>Several steps in one connection have worked on an A7 IV and on an FX2, but this kit's build of it has not run on a camera yet. If your camera stops at step 2 with "no result was read", cold boot it and apply again the old way: <em>--replug</em> on the command line, or the "Replug between steps" box in the app and the desktop window.</p>
+
+
+<h3>De-Squeeze Display menu (optional)</h3>
+<p>One more step at the end adds Sony's De-Squeeze Display item to the movie menu (MENU &gt; Display Option &gt; De-Squeeze Display). It offers 3:2, 2:1, 2.25:1 and 2.39:1. For an anamorphic lens turned 90 degrees it also offers 1.33V, 1.5V and 1.6V, with bars left and right. C3 still cycles the letterbox ones.</p>
+<p>To put it on a key: MENU &gt; Setup &gt; Custom Key (movie), any key other than C3, page Display Option. After a cold boot the key stays assigned but does nothing until you apply again.</p>
+<p>It needs the rear-screen steps, so it does not combine with <em>--no-lcd32</em>, <em>--no-cycle</em> or <em>--old-lcd</em>. On the command line it is <em>--dsq-menu</em>; in the app and the desktop window it is the "De-Squeeze Display menu" box.</p>
+<p>An earlier build of this menu works on the camera. This build only shortens the turned-lens labels so they fit the custom key's list, and it has not run on a camera yet.</p>
+
+
+<h3>Desktop window (Windows and macOS)</h3>
+<p>A window with the same two applies and their options as buttons and boxes: "windows/open_gate_window.cmd" or "macos/open_gate_window.command", after the setup script. It runs the same scripts as the launchers, and shows the command line it runs. The firmware version and YES questions come up as dialogs. On a Mac it asks for your password for the apply, as the .command launchers do. See desktop/README.md, which also explains how to build a packaged app.</p>
+
+
 <h3>Can I support the project?</h3>
 Yes, I currently accept donations at: https://ko-fi.com/arcanelantern<br />
 If you decide to donate, please leave a message about what you are most interested in (feature, camera model etc).<br />

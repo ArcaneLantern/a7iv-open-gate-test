@@ -8,9 +8,13 @@ Run it through open_gate_4k.cmd or open_gate_5.7k.cmd, or on macOS through macos
 macos/open_gate_5.7k.command.
 It asks whether the camera is set to NTSC (24p) or PAL (25p, XAVC S 4K only); step 2 differs between the two.
 It also asks whether to switch the camera's movie noise reduction off (temporal and spatial: two more steps).
+All the steps go to the camera in ONE USB connection (one_session.py): no unplugging between steps.
 
     --ntsc / --pal   answer that question on the command line
     --nr-off / --nr-on   noise reduction off, or kept, without the question
+    --dsq-menu   one more step: Sony's De-Squeeze Display menu item in movie mode (MENU > Display Option), with
+                 3:2, 2:1, 2.25:1, 2.39:1 and 1.33V / 1.5V / 1.6V for a lens turned 90 degrees, on a custom key
+    --replug     the old way: each step in its own USB connection, with an unplug and replug in between
     --no-cycle   leave out the C3 cycle        --no-lcd32   leave out the rear screen 3:2 and the C3 cycle
     --old-lcd    the rear-screen steps as before 2026-11-21 (no focus frames on the rear screen)
     --rate100    5.7K: the menu's own bit rate (at most 100 Mbps) instead of 300 Mbps on the 100M record settings
@@ -60,6 +64,12 @@ CYCLE_V7 = (19, "lcdcycle_v7", "306b255606bd39454785e40e9244ab004db6646d362f524e
             "the C3 key steps the rear-screen preview 3:2 -> 2:1 -> 2.25:1 -> 2.4:1 in movie mode and keeps the focus frames (appFw code; v7 = v6, "
             "which works on the camera, F969, plus the 2.25:1 state for 1.5x lenses)")
 CYCLES = (CYCLE, CYCLE_V5, CYCLE_V7)
+# 2026-11-29 (the owner: "add the new menu desqueeze options"): Sony's De-Squeeze Display menu item as the rear-screen preview setting, in
+# movie mode: 3:2, 2:1, 2.25:1, 2.39:1 and, for a lens turned 90 degrees, 1.33V / 1.5V / 1.6V; on a movie custom key (dsqmenu_v5, F1236;
+# its v4 works on the camera, F1225). Main-processor memory (im.elf) through /proc/self/mem; it drives the preview lines lcdfill_v2 and
+# lcdcycle_v7 set up, so it goes last and needs both. --dsq-menu.
+DSQ_MENU = (37, "dsqmenu_v5", "f9dd42ef433700dbbe78151f0deb513418cd6a771be6fdd124d369de92661dbf", "level3638",
+            "the De-Squeeze Display menu item: 3:2, 2:1, 2.25:1, 2.39:1, 1.33V, 1.5V, 1.6V in movie mode, and a movie custom key (dsqmenu_v5)")
 ENC_57 = (19, "ogfile57_v1", "aa1f318fafe1a71a5286b076c2f4fc274f68f196aeaf9bf8518b4841dd2c5f8a", "level1920",
           "the encoder side for 5760x3840: both cores, memory, XAVC HS 4K and XAVC S 4K")
 # 2026-11-21, a test the owner asked for: ENC_57 with the 100M record settings at 300 Mbps (build/build_og57.py --rate300; the rate figures and
@@ -321,7 +331,57 @@ def run_step(n, total, level, design, sha, facts_key, what, firmware, clear):
     return ok, text, got
 
 
-def offline(mode, steps):
+def one_session_modules():
+    """The runner, CT1 and the engine in this process (the phone app has them already, with its own USB patches)."""
+    for p in (str(MAP / "camera_tests" / "CT1_usb_first_contact"), str(HERE), str(HERE / "helper")):
+        if p not in sys.path:
+            sys.path.insert(0, p)
+    import ct1_common as c
+    import ct6_level1_run as R
+    import one_session as osn
+    c.use_pmca()
+    return c, R, osn
+
+
+def one_session_apply(steps, shown, family, clear):
+    """Every step in ONE USB session (one_session.py): one connection, no replug. Stops at the first step that is not done."""
+    try:
+        ready = wait_for_drive(first=True)
+    except KeyboardInterrupt:
+        ready = False
+    if not ready:
+        say()
+        say("STOPPED: the camera did not show as a USB drive. Nothing was sent.")
+        raise SystemExit(1)
+    c, R, osn = one_session_modules()
+    ad = osn.DesignAdapter(R, c, name="one_session_%dsteps" % len(steps))
+    libs = osn.libraries(steps, ad)
+    say()
+    say("All %d steps in ONE USB connection (no replug). Each library is the pinned one; the session stops at the first step that is" % len(steps))
+    say("not done. Before it, the whole plan runs on the simulated camera, and each library passes its own refusals and self-test.")
+    res = osn.run_live(steps, libs, ad, shown, first_clear=clear, record={"which": "one_session", "family": family})
+    rec = res.get("one_session") or {}
+    for n, e in enumerate(rec.get("steps", []), 1):
+        say("Step %d: %s." % (n, e.get("text")))
+    if rec.get("done") == len(steps):
+        return
+    n = rec.get("stopped_at")
+    say()
+    say("STOPPED %s: %s." % ("at step %d" % n if n else "before the first step", res.get("one_session_stop") or "see the lines above"))
+    done = rec.get("done", 0)
+    if done:
+        say("Steps 1 to %d are in the camera's memory, the rest are not. Do not record like this." % done)
+        say(COLD_BOOT + " Then start again from the list at the top.")
+    else:
+        say("Nothing of this apply was completed.")
+        if n == 1:
+            say("Step 1 only works straight after a cold boot with the dial on stills, before movie mode has been used.")
+        if n and n > 1:
+            say("If the camera does not take a second library in one session, run this again after a cold boot with --replug.")
+    raise SystemExit(1)
+
+
+def offline(mode, steps, one=True):
     """--dry-run or --selftest of each step, on the runner's simulated camera. Nothing is sent to any device."""
     check_libraries(steps)
     say("The %d pinned libraries are present and have the pinned hashes." % len(steps))
@@ -337,6 +397,18 @@ def offline(mode, steps):
             raise SystemExit("STOP: step %d's %s failed:\n%s" % (n, mode, r.stderr[-800:]))
     say()
     say("All %d steps passed their %s. Nothing was sent to any device." % (len(steps), mode.lstrip("-")))
+    if one:
+        c, R, osn = one_session_modules()
+        ad = osn.DesignAdapter(R, c)
+        libs = osn.libraries(steps, ad)
+        good, bad = osn.selftest(steps, libs, ad)
+        for line in good:
+            say("PASS  one session: " + line)
+        for line in bad:
+            say("FAIL  one session: " + line)
+        if bad:
+            raise SystemExit("STOP: the one-session self-test failed. Nothing was sent to any device.")
+        say("The %d steps in ONE session on the simulated camera: every check passed. Nothing was sent to any device." % len(steps))
 
 
 def main():
@@ -359,6 +431,11 @@ def main():
     ap.add_argument("--nr-off", action="store_true", help="switch the camera's movie noise reduction off (temporal and spatial): two more steps at "
                                                           "the end, nrvoff_v1 and nrsoff_v1 (proven on the camera, F1058); without --nr-off or --nr-on the script asks")
     ap.add_argument("--nr-on", action="store_true", help="keep the camera's noise reduction (no question)")
+    ap.add_argument("--dsq-menu", action="store_true", help="one more step at the end: the De-Squeeze Display menu item (MENU > Display Option, "
+                                                            "movie mode) with 3:2, 2:1, 2.25:1, 2.39:1, 1.33V, 1.5V, 1.6V and a movie custom key "
+                                                            "(dsqmenu_v5); needs the rear-screen steps (lcdfill_v2 and lcdcycle_v7)")
+    ap.add_argument("--replug", action="store_true", help="the old way: each step in its own USB session, with an unplug and replug of the "
+                                                          "cable in between. Without it every step goes in ONE USB session (since 2026-11-29)")
     ap.add_argument("--ntsc", action="store_true", help="the camera's NTSC/PAL Selector is on NTSC (24p); without --ntsc or --pal the script asks")
     ap.add_argument("--pal", action="store_true", help="the camera's NTSC/PAL Selector is on PAL (25p, XAVC S 4K): step 2 is the design for drive mode 0x880 (F965)")
     ap.add_argument("--dry-run", action="store_true", help="show what each step would send, on a simulated camera; nothing is sent")
@@ -425,8 +502,16 @@ def main():
     if (args.nr_off or args.nr_on) and args.test:
         raise SystemExit("--nr-off and --nr-on go with the 4K and 5.7K states, not with --test (the noise tests have their own steps). Nothing was sent.")
     nr_off = True if args.nr_off else False if (args.nr_on or args.test) else None       # None: ask in the live run
+    tail = []
+    if args.dsq_menu:
+        if LCD_32 not in steps or CYCLE_V7 not in steps:
+            raise SystemExit("--dsq-menu needs the rear-screen steps lcdfill_v2 and lcdcycle_v7 (do not combine it with --no-lcd32, --no-cycle "
+                             "or --old-lcd). Nothing was sent.")
+        tail = [DSQ_MENU]                                                           # after everything: it drives the lines those two set up
     if args.dry_run or args.selftest:
-        return offline("--dry-run" if args.dry_run else "--selftest", for_family(steps + ([NRV_OFF, NRS_OFF] if nr_off else []), "PAL" if args.pal else "NTSC"))
+        return offline("--dry-run" if args.dry_run else "--selftest",
+                       for_family(steps + ([NRV_OFF, NRS_OFF] if nr_off else []), "PAL" if args.pal or st.get("pal_only") else "NTSC") + tail,
+                       one=not args.replug)
 
     say(st["title"])
     say("-" * 78)
@@ -439,14 +524,15 @@ def main():
     if st.get("ntsc_only") and family != "NTSC":
         raise SystemExit("This test changes only XAVC HS 4K 24p 100M 4:2:2 10bit, which a camera set to PAL does not offer. Set the "
                          "NTSC/PAL Selector to NTSC for it. Nothing was sent.")
-    steps, rate = for_family(steps, family), st.get("rates", RATE)[family]
+    steps, rate = for_family(steps, family) + tail, st.get("rates", RATE)[family]
     if family == "PAL":
         formats = st.get("pal_formats", "XAVC S 4K")   # on PAL the camera's own menu offers XAVC HS 4K at 50p only (Super 35); 25p exists in XAVC S 4K (and S-I 4K)
     say()
     if st["test"]:
         say(st["test"] + ".")
         say()
-    say("This writes TEMPORARY settings into the camera's memory, in %d steps. Nothing is" % len(steps))
+    say("This writes TEMPORARY settings into the camera's memory, in %d steps (%s). Nothing is" % (
+        len(steps), "one USB session per step, with a replug in between" if args.replug else "all in ONE USB session"))
     say("written to flash. A cold boot (battery out for 10 seconds) removes all of it.")
     say()
     say("Before you start:")
@@ -496,7 +582,7 @@ def main():
         raise SystemExit("Not confirmed. Nothing was sent.")
 
     clear = last_result_sha()
-    for n, (level, design, sha, facts_key, what) in enumerate(steps, 1):
+    for n, (level, design, sha, facts_key, what) in enumerate(steps if args.replug else (), 1):
         try:
             ready = wait_for_drive(first=(n == 1))
         except KeyboardInterrupt:
@@ -525,6 +611,8 @@ def main():
             raise SystemExit(1)
         say()
         say("Step %d: %s." % (n, text))
+    if not args.replug:
+        one_session_apply(steps, shown, family, clear)
 
     say()
     say("=" * 78)
@@ -540,6 +628,10 @@ def main():
     if CYCLE_V7 in steps:
         say("     Press C3 to step the rear screen 3:2 -> 2:1 -> 2.25:1 -> 2.4:1 -> 3:2 (say what")
         say("     each press shows). Avoid touching the screen or other buttons while the steps run.")
+    if DSQ_MENU in steps:
+        say("     MENU > Display Option > De-Squeeze Display (movie): 3:2, 2:1, 2.25:1, 2.39:1, and 1.33V / 1.5V / 1.6V for an anamorphic")
+        say("     lens turned 90 degrees (bars left and right). C3 cycles the letterbox ones. To put it on a key: MENU > Setup > Custom Key")
+        say("     (movie), a key other than C3, page Display Option. A custom key stays assigned after a cold boot but then does nothing.")
     elif CYCLE in steps or CYCLE_V5 in steps:
         say("     Press C3 to step the rear screen 3:2 -> 2:1 -> 2.4:1 -> 3:2 (say what")
         say("     each press shows). Avoid touching the screen or other buttons while the steps run.")
