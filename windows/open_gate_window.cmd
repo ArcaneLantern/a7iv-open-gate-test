@@ -1,5 +1,5 @@
 @echo off
-set "VERSION=1.6"
+set "VERSION=1.7"
 title A7 IV window - kit %VERSION%
 echo ==== A7 IV window, kit %VERSION% ====
 rem The desktop window of this kit: the launchers' applies with buttons and boxes (desktop\README.md). Run setup.cmd first.

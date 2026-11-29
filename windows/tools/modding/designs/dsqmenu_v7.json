@@ -1,5 +1,5 @@
 {
- "design": "dsqmenu_v6",
+ "design": "dsqmenu_v7",
  "patches": [
   {
    "binary": "appFw.so",
@@ -374,6 +374,28 @@
    "segment": "R-X (first PT_LOAD), VA = file offset",
    "code": false,
    "note": "custom-key table tab 4 group 6: column 19, key type 0x13 (movie)"
+  },
+  {
+   "binary": "appFw.so",
+   "kind": "M-ckey",
+   "file_off": "0x3f9e7e6",
+   "va": "0x3f9e7e6",
+   "old": "0000",
+   "new": "0101",
+   "segment": "R-X (first PT_LOAD), VA = file offset",
+   "code": false,
+   "note": "custom-key table tab 4 group 6: column 19, key types 8 and 9 (stills)"
+  },
+  {
+   "binary": "appFw.so",
+   "kind": "M-ckey",
+   "file_off": "0x3f9e7eb",
+   "va": "0x3f9e7eb",
+   "old": "00",
+   "new": "01",
+   "segment": "R-X (first PT_LOAD), VA = file offset",
+   "code": false,
+   "note": "custom-key table tab 4 group 6: column 19, key type 0xd (stills)"
   },
   {
    "binary": "appFw.so",

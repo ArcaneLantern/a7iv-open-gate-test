@@ -589,6 +589,12 @@ DESIGN_LIBS["dsqmenu_v5"] = {36: ("libJit_level36_dsqmenu_v5.so", "5497d99c80c05
 DESIGN_LIBS["dsqmenu_v6"] = {36: ("libJit_level36_dsqmenu_v6.so", "4417d10a680ad317ebac6014109ee37e92364ca49a9d3a80f601ed58b2a38687"),
                              37: ("libJit_level37_dsqmenu_v6.so", "f381c169bd0893c7d5a69980dccb55122f2f69211aef516d20abf03e2a997634"),
                              38: ("libJit_level38_dsqmenu_v6.so", "01960d26f6700014dedb16f3a142562c2c089d66e30d18f9d5531cc7f95dfb19")}
+# dsqmenu_v7 (2026-11-29, build/build_dsqmenu_v7.py, modding/DSQMENU_V7.md; the owner: "allow it to work stills mode as well"): dsqmenu_v6's
+# nine choices in movie AND on stills (one setting, both previews; the stills lines of the coprocessor's layout for a 3:2 picture), and on a
+# stills custom key too; block magic 'DSQ7'. Supersedes dsqmenu_v6.
+DESIGN_LIBS["dsqmenu_v7"] = {36: ("libJit_level36_dsqmenu_v7.so", "7963e1ac4afd7972bd2b4ef943241d43a95664bc56315fac4ff5b4c9da20bcc1"),
+                             37: ("libJit_level37_dsqmenu_v7.so", "9039edd9c097095c0af505e417f7e3340f523f112f761e35d767a0c94d7f7367"),
+                             38: ("libJit_level38_dsqmenu_v7.so", "225d4951555564bfd8a0394882bcdfb59ca02c2654ca7bbd3d98490f19b5f04a")}
 LEVEL = 1
 LIB = HERE / "helper" / LIBS[1][0]
 LIB_SHA256 = LIBS[1][1]
@@ -2286,7 +2292,8 @@ def main():
                              "for levels 16 and 17: outsz2560_v1, og2560e4_v1, og57cp_v1, og57cp_v2, og57cp_v3, dmmslot8_v1, dmmslot8_v2 or lcdfill_v1; for level 18: ogfile2560_hs_v1, ogfile2560_s_v1, ogfile2560_hs_s_v1, ogfile2560_hs_s_v2, ogfile57_v1, ogfile57r300_v1, ogfile57r300m1_v1, ogfile57r300m1_v2, ogfile57r300m1_v3, ogfile57r300m1_v4, ogfilesi2560_v1, ogfilesi57_v1, ogfilesih57_v1, ogfilesih57p1_v1, ogfilesih57p2_v1 or ogfilesih57p3_v1; "
                              "for levels 19 and 20: ogfile2560_hs_v1, ogfile2560_hs_s_v1, ogfile2560_hs_s_v2, ogfile57_v1, ogfile57r300_v1, ogfile57r300m1_v1, ogfile57r300m1_v2, ogfile57r300m1_v3, ogfile57r300m1_v4, "
                              "ogfilesi2560_v1, ogfilesi57_v1, ogfilesih57_v1, ogfilesih57p1_v1, ogfilesih57p2_v1 or ogfilesih57p3_v1 (the XAVC S-I 4K step, after the state's own), ogfilesh25_v1 (XAVC S 4K 4:2:2 as HEVC, after the state's own); "
-                             "for levels 36, 37 and 38: dsqmenu_v6 (the De-Squeeze Display menu item: nine choices, v5 plus 2.55:1 and 1.7V for a 1.7x lens), "
+                             "for levels 36, 37 and 38: dsqmenu_v7 (the De-Squeeze Display menu item, nine choices, in movie and on stills), "
+                             "dsqmenu_v6 (nine choices, movie only: v5 plus 2.55:1 and 1.7V for a 1.7x lens), "
                              "dsqmenu_v5 (seven choices incl. turned-lens pillarbox, labels, a movie custom key; v4 with shorter labels), dsqmenu_v4, dsqmenu_v3, or the earlier dsqmenu_v2 / dsqlabel_v1")
     parser.add_argument("--firmware-shown")
     parser.add_argument("--library-sha256", help="the SHA-256 of the library you reviewed; must equal the pinned one")

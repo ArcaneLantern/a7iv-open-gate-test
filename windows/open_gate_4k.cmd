@@ -1,5 +1,5 @@
 @echo off
-set "VERSION=1.6"
+set "VERSION=1.7"
 title A7 IV open gate 4K - kit %VERSION%
 rem 4K open gate for the Sony A7 IV (firmware 6.02): 3840x2560, file headers 3840x2560 (no remux needed), rear screen 3:2 with focus frames, C3 de-squeeze cycle 3:2 / 2:1 / 2.25:1 / 2.4:1.
 rem Writes TEMPORARY settings into the camera's memory. A cold boot (battery out for 10 seconds) returns it to stock.
@@ -7,7 +7,7 @@ rem Asks whether the camera is set to NTSC (24p) or PAL (25p, XAVC S 4K only), a
 rem Extra options are passed on, e.g.  --ntsc  --pal  --nr-off  --nr-on  --dsq-menu  --replug  --dry-run  --selftest  --no-cycle  --no-lcd32  --old-lcd  --no-meta  --rate100
 rem Cold boot with the battery out before running, and set Proxy Recording to Off.
 cd /d "%~dp0"
-echo ==== A7 IV open gate 4K, kit %VERSION%: open_gate_apply.py 076b363f4d02, De-Squeeze menu (--dsq-menu) dsqmenu_v6 f381c169bd08 ====
+echo ==== A7 IV open gate 4K, kit %VERSION%: open_gate_apply.py 4e009a20a53f, De-Squeeze menu (--dsq-menu) dsqmenu_v7 9039edd9c097 ====
 if not exist ".venv\Scripts\python.exe" (
   echo Python environment missing: run setup.cmd first.
   pause

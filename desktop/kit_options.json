@@ -1,8 +1,8 @@
 {
  "format": 1,
  "kit": "A7 IV",
- "title": "A7 IV open gate (kit 1.6)",
- "version": "1.6",
+ "title": "A7 IV open gate (kit 1.7)",
+ "version": "1.7",
  "subtitle": "Firmware 6.02 · memory only: a cold boot (battery out for 10 seconds) returns the camera to stock",
  "apply": "windows/tools/camera_tests/CT6_memory_read_check/open_gate_apply.py",
  "sessions": "windows/camera_private",
@@ -81,7 +81,7 @@
     "--dsq-menu"
    ],
    "default": false,
-   "text": "One more step at the end: Sony's De-Squeeze Display item in movie mode (MENU > Display Option) with 3:2, 2:1, 2.25:1, 2.39:1, 2.55:1 (1.7x) and 1.33V / 1.5V / 1.6V / 1.7V for an anamorphic lens turned 90 degrees, on a movie custom key. Needs the rear-screen steps (not with --no-lcd32, --no-cycle or --old-lcd). An earlier build with seven of these choices works on the camera; this one (short labels, 2.55:1 and 1.7V added) has not run on a camera yet."
+   "text": "One more step at the end: Sony's De-Squeeze Display item in movie and stills (MENU > Display Option) with 3:2, 2:1, 2.25:1, 2.39:1, 2.55:1 (1.7x) and 1.33V / 1.5V / 1.6V / 1.7V for an anamorphic lens turned 90 degrees, on a custom key. One setting for both: a choice sets the movie and the stills preview. Needs the rear-screen steps (not with --no-lcd32, --no-cycle or --old-lcd). An earlier build with seven of these choices works in movie on the camera; this one (nine choices, movie and stills) has not run on a camera yet."
   },
   {
    "name": "Replug between steps",

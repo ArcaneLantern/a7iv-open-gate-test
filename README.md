@@ -62,6 +62,7 @@ macos/open_gate_4k.command and macos/open_gate_5.7k.command: the same two, on a 
 
 
 <h3>Android</h3>
+<p><b>App 1.8 (2026-11-29): new screen.</b> It scrolls at any text size, with <i>Setup</i> and <i>Log</i> tabs; <i>Self-test</i>, <i>Dry run</i>, <i>USB devices</i> and <i>Export logs</i> are under <i>Tools</i>; a run shows its last line, whether the camera is on USB and then the result in a bar at the bottom, and <i>Share zip</i> sends the exported logs from the phone. The buttons run the same steps as before.</p>
 
 <p>You need a USB C to C cable and a phone/device that supports OTG. Install the app. Open it, turn the camera to stills dial, connect it, turn it on, select "Image Transfer (MSC)", select your options and tap "Apply to camera"</p>
 
@@ -80,11 +81,13 @@ macos/open_gate_4k.command and macos/open_gate_5.7k.command: the same two, on a 
 
 
 <h3>De-Squeeze Display menu (optional)</h3>
-<p>One more step at the end adds Sony's De-Squeeze Display item to the movie menu (MENU &gt; Display Option &gt; De-Squeeze Display). It offers 3:2, 2:1, 2.25:1, 2.39:1 and 2.55:1 (for a 1.7x lens). For an anamorphic lens turned 90 degrees it also offers 1.33V, 1.5V, 1.6V and 1.7V, with bars left and right. C3 still cycles 3:2, 2:1, 2.25:1 and 2.4:1; on 2.55:1 or a V choice it does nothing, so pick another choice from the menu first.</p>
-<p>To put it on a key: MENU &gt; Setup &gt; Custom Key (movie), any key other than C3, page Display Option. After a cold boot the key stays assigned but does nothing until you apply again.</p>
+<p>One more step at the end adds Sony's De-Squeeze Display item to the menu, in movie and in stills (MENU &gt; Display Option &gt; De-Squeeze Display). It offers 3:2, 2:1, 2.25:1, 2.39:1 and 2.55:1 (for a 1.7x lens). For an anamorphic lens turned 90 degrees it also offers 1.33V, 1.5V, 1.6V and 1.7V, with bars left and right.</p>
+<p>It is one setting for both modes: a choice made in movie or in stills sets both previews. In stills the rear screen, the viewfinder and HDMI show the de-squeezed picture; your photos are not changed. While a choice other than 3:2 is set, the camera's playback of 3:2 pictures may be de-squeezed as well.</p>
+<p>In movie, C3 still cycles 3:2, 2:1, 2.25:1 and 2.4:1. It changes only the movie preview, and on 2.55:1 or a V choice it does nothing, so pick another choice from the menu first.</p>
+<p>To put it on a key: MENU &gt; Setup &gt; Custom Key (movie or stills), any key other than C3, page Display Option. After a cold boot the key stays assigned but does nothing until you apply again.</p>
 <p>It needs the rear-screen steps, so it does not combine with <em>--no-lcd32</em>, <em>--no-cycle</em> or <em>--old-lcd</em>. On the command line it is <em>--dsq-menu</em>; in the app and the desktop window it is the "De-Squeeze Display menu" box.</p>
-<p>An earlier build of this menu, with seven of these choices, works on the camera. This build shortens the turned-lens labels so they fit the custom key's list and adds 2.55:1 and 1.7V. It has not run on a camera yet.</p>
-<p>Each launcher now shows the kit's version when it starts (kit 1.6), and the app shows its version under the title.</p>
+<p>An earlier build of this menu, with seven of these choices in movie only, works on the camera. This build has nine choices and also works in stills. It has not run on a camera yet.</p>
+<p>Each launcher shows the kit's version when it starts (kit 1.7), and the app shows its version under the title.</p>
 
 
 <h3>Desktop window (Windows and macOS)</h3>
