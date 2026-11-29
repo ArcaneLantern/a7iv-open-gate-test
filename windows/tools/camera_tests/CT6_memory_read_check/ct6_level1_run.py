@@ -472,6 +472,9 @@ DESIGN_LIBS["vcd12_ho2_v1"] = {23: ("libJit_level23_vcd12_ho2_v1.so", "d76a58723
                                24: ("libJit_level24_vcd12_ho2_v1.so", "8b36185044cdb08e975f411bda2722acf21b74bb18c277f5f27c8a275a1a23d0"),
                                25: ("libJit_level25_vcd12_ho2_v1.so", "b2b9241f70ee4d880fdc1a4eeb41fe47627dc0dc76285fdb43b772867ce08389")}
 DESIGN_LIBS["fixture_si_v1"] = {32: ("libJit_level32_fixture_si_v1.so", "a22576f4edd2c8bf5113a4ca21799590cdbc7a012932d3a63a514cb78e6814c5")}
+# the per-frame producer (2026-11-29, modding/BAYER_PRODUCER.md): level 40 starts it (WRITES DRAM, STARTS A TASK), level 31 reads its log back
+DESIGN_LIBS["prodsi_v1"] = {40: ("libJit_level40_prodsi_v1.so", "e413f1c29baefdee491cf5cb79cec3c9b4ae8476ffd7cae7ec75ca92e424a075")}
+DESIGN_LIBS["cddump_prod_v1"] = {31: ("libJit_level31_cddump_prod_v1.so", "3946df2f42c0756a7dc5a7e04042fe99c702cd0812eb2a4f7be72ce1b3835435")}
 DESIGN_LIBS["hello_v6"] = {27: ("libJit_level27_hello_v6.so", "ed813ee9e80b34684cc21dd8ca1e52029c682e191546c20fa04669ae20a1a7bf")}   # the first codec hardware job (V5 step 4c)
 DESIGN_LIBS["hello_v5"] = {27: ("libJit_level27_hello_v5.so", "e5a3f356bb4a10fee48537fb3c9bd95acf1d9dabcf045a4d2b22379a19274f69")}   # a read-only look at the codec block registers (V5 step 3)
 DESIGN_LIBS["hello_v4"] = {27: ("libJit_level27_hello_v4.so", "cef5863220798234df1e5f140930c1443cc360e429bbf003ddff534dc8147d48")}   # the codec CPUs' DRAM bandwidth (V5 step 2)
@@ -580,6 +583,12 @@ DESIGN_LIBS["dsqmenu_v4"] = {36: ("libJit_level36_dsqmenu_v4.so", "471f527886d12
 DESIGN_LIBS["dsqmenu_v5"] = {36: ("libJit_level36_dsqmenu_v5.so", "5497d99c80c054d28371244fb9490feb8fbf8b0bf83d6292820652f044795070"),
                              37: ("libJit_level37_dsqmenu_v5.so", "f9dd42ef433700dbbe78151f0deb513418cd6a771be6fdd124d369de92661dbf"),
                              38: ("libJit_level38_dsqmenu_v5.so", "d98c03b06e962eb5b57e81d948229f45b7039e0e268811584542463b3d0f4538")}
+# dsqmenu_v6 (2026-11-29, build/build_dsqmenu_v6.py, modding/DSQMENU_V6.md; the owner: "add 1.7x (2.55:1) for horizontal and vertical desqueeze"):
+# dsqmenu_v5 plus 2.55:1 (a 1.7x lens, letterbox, n/d 20/51) and 1.7V (a 1.7x lens turned 90 degrees, pillarbox 15:17, n/d 17/15); nine choices,
+# borrowed Angle rows 1646..1641; block magic 'DSQ6'. Supersedes dsqmenu_v5.
+DESIGN_LIBS["dsqmenu_v6"] = {36: ("libJit_level36_dsqmenu_v6.so", "4417d10a680ad317ebac6014109ee37e92364ca49a9d3a80f601ed58b2a38687"),
+                             37: ("libJit_level37_dsqmenu_v6.so", "f381c169bd0893c7d5a69980dccb55122f2f69211aef516d20abf03e2a997634"),
+                             38: ("libJit_level38_dsqmenu_v6.so", "01960d26f6700014dedb16f3a142562c2c089d66e30d18f9d5531cc7f95dfb19")}
 LEVEL = 1
 LIB = HERE / "helper" / LIBS[1][0]
 LIB_SHA256 = LIBS[1][1]
@@ -811,6 +820,26 @@ def check_result(data):
         done = bool(verdict) and verdict.startswith("WRITTEN: picture slot 0 holds the fixture")
         facts["level32"] = {"looks": looks, "writes": writes, "verdict": verdict, "done": done,
                             "refused": [] if done else [verdict or "no verdict line"]}
+    if LEVEL == 40:
+        part = data.split(b"== level 40:", 1)[1] if b"== level 40:" in data else b""
+        looks = {}
+        for m in re.finditer(rb"^(guard: slot 1 [YC] head|before: slot 0 [YC] head) phys (0x[0-9a-f]{16}) (\d+) bytes: "
+                             rb"(?:(\d+) samples, spare bits set in (\d+), (\d+) distinct values|(!! mmap failed))$", part, re.M):
+            looks[m.group(1).decode()] = ({"phys": m.group(2).decode(), "samples": int(m.group(4)), "spare_set": int(m.group(5)), "distinct": int(m.group(6))}
+                                          if m.group(4) else {"phys": m.group(2).decode(), "error": "mmap failed"})
+        lh = re.search(rb"^log head phys (0x[0-9a-f]{16}): (.*)$", part, re.M)
+        task = re.search(rb"^producer task (\d+) started \(clone flags 0x500, run (0x[0-9a-f]{16})\)$", part, re.M)
+        st = re.search(rb"^after (\d+) ms the log says: state ([A-Z ]+), task (-?\d+), base image (\d+) us, first whole picture (\d+) us, bytes (\d+), "
+                       rb"reason (\d+), signal (\d+)$", part, re.M)
+        v = re.search(rb"^== level 40 verdict: (.*)$", part, re.M)
+        verdict = v.group(1).decode("latin1") if v else None
+        started = bool(verdict) and verdict.startswith("STARTED: the producer runs")
+        facts["level40"] = {"looks": looks, "log_head": lh.group(2).decode("latin1") if lh else None,
+                            "mapped": b"the log read-write: yes\n" in part, "code_ok": b"code image written and read back: as built\n" in part,
+                            "task": int(task.group(1)) if task else None, "run": task.group(2).decode() if task else None,
+                            "state": ({"waited_ms": int(st.group(1)), "state": st.group(2).decode().strip(), "task": int(st.group(3)), "init_us": int(st.group(4)),
+                                       "first_write_us": int(st.group(5)), "bytes": int(st.group(6)), "reason": int(st.group(7)), "signal": int(st.group(8))} if st else None),
+                            "verdict": verdict, "started": started, "done": started, "refused": [] if started else [verdict or "no verdict line"]}
     if LEVEL == 10:
         logs = {}
         for name in (b"kprint", b"boottime"):
@@ -1388,6 +1417,18 @@ def body_run(session, camera, lib):
                     % (len(f["log_entries"]), " (" + "; ".join(f["log_folder_error"]) + ")" if f["log_folder_error"] else "", f["klog_bytes"], f["klog_nonzero"],
                        "; reported: " + "; ".join(f["klog_problems"]) if f["klog_problems"] else ""))
         session.say("  /log entries: %s" % ", ".join(f["log_entries"][:64]))
+    if LEVEL == 40:
+        f = facts["level40"]
+        session.say("Level 40 (%s): %s" % (DESIGN, f["verdict"] or "MISSING"))
+        for name, lk in f["looks"].items():
+            session.say("  %-22s %s %s" % (name, lk["phys"], ("spare bits set in %d of %d samples, %d distinct values" % (lk["spare_set"], lk["samples"], lk["distinct"]))
+                                           if "samples" in lk else "mmap failed"))
+        session.say("  log head: %s" % f["log_head"])
+        if f["task"]:
+            st = f["state"] or {}
+            session.say("  producer task %d (run %s): state %s after %s ms; base image %s us, first whole picture %s us, %s bytes written"
+                        % (f["task"], f["run"], st.get("state"), st.get("waited_ms"), st.get("init_us"), st.get("first_write_us"), st.get("bytes")))
+            session.say("  It now runs on its own: record in XAVC S-I HD; read its log any time with --level 31 --design cddump_prod_v1 (read-only).")
     if LEVEL == 32:
         f = facts["level32"]
         session.say("Level 32 (%s): %s" % (DESIGN, f["verdict"] or "MISSING"))
@@ -1695,6 +1736,9 @@ def canned_result():
     return out + lead + b"%d\n" % (len(out) + len(lead))
 
 
+EMU40 = {}                                                  # level 40's emulated result by library hash (the producer's base image takes a while)
+
+
 def run_helper(data):
     """What loading the uploaded bytes produces: the real AArch64 code in Unicorn if it is installed, else a canned text."""
     try:
@@ -1782,6 +1826,15 @@ def run_helper(data):
         t_ld = emu_built.mp_ld_table(DESIGN)
         if t_ld:                                           # MP_LD (dsqmenu_v1): the process also holds appFw.so's r--p mapping, as the camera's im.elf does
             own[lbase + emu_built.LD_VA] = emu_built.ld_memory((c.EXTRACTED / lfile).read_bytes(), t_ld)
+    if LEVEL == 40:                                        # the constructor and the producer task it starts, in one model (helper/emu_prod.py)
+        import emu_prod
+        key = c.sha256(data)
+        if key not in EMU40:
+            m = emu_prod.Machine(data, emu_prod.Camera(rec=())).go(until_s=504)
+            if m.bad:
+                raise AssertionError("emulated helper: " + m.bad)
+            EMU40[key] = m.result().encode("latin1")
+        return EMU40[key], "emulated"
     if LEVEL in (36, 37, 38):                              # im.elf's memory as the camera showed it, stock (helper/emu_pb.py)
         import emu_pb
         files["/proc/self/mem"] = b""
@@ -2056,6 +2109,13 @@ def selftest(lib):
         f = r["result"]["level23"]
         check(f["verdict"] == "READY" and f["design"] == DESIGN and len(f["copies_at"]) == 1 and f["sites"]["stock"] >= 1 and not f["sites"]["target"]
               and not f["guards"]["differs"] and not f["problems"], "normal run, level 23 (%s): one copy found, every guard as in the file, every site stock, READY" % DESIGN)
+    if LEVEL == 40 and sim.how == "emulated":
+        f = r["result"]["level40"]
+        lk = f["looks"]
+        check(f["started"] and f["mapped"] and f["code_ok"] and f["task"] and (f["state"] or {}).get("state") in ("RUNNING", "IDLE")
+              and lk["guard: slot 1 Y head"]["spare_set"] == 0 and lk["guard: slot 1 C head"]["spare_set"] == 0 and len(lk) == 4,
+              "normal run, level 40 (%s): both guards pass, everything mapped, the code image as built, the producer task started and IDLE/RUNNING, "
+              "verdict STARTED" % DESIGN)
     if LEVEL == 32 and sim.how == "emulated":
         f = r["result"]["level32"]
         lk = f["looks"]
@@ -2220,14 +2280,14 @@ def main():
     parser.add_argument("--remove-only", action="store_true")
     parser.add_argument("--clear-result", metavar="SHA256", help="before the run, delete the helper's result file from the RAM disk, only if its SHA-256 is this (a result already saved here)")
     parser.add_argument("--clear-only", action="store_true", help="with --clear-result: only delete that file; send no library")
-    parser.add_argument("--level", type=int, choices=sorted(set(LIBS) | {13, 14, 16, 17, 18, 19, 20, 23, 24, 25, 31, 32, 36, 37, 38}), default=1, help="which pinned build to use (default 1)")
+    parser.add_argument("--level", type=int, choices=sorted(set(LIBS) | {13, 14, 16, 17, 18, 19, 20, 23, 24, 25, 31, 32, 36, 37, 38, 40}), default=1, help="which pinned build to use (default 1)")
     parser.add_argument("--design", choices=["og4k_data_v1"] + sorted(DESIGN_LIBS), default="og4k_data_v1",
                         help="for levels 5, 6 and 8: whose site table (default og4k_data_v1); for levels 13 and 14: dmmwb4080_v1 or dmmwb4688_v1; "
                              "for levels 16 and 17: outsz2560_v1, og2560e4_v1, og57cp_v1, og57cp_v2, og57cp_v3, dmmslot8_v1, dmmslot8_v2 or lcdfill_v1; for level 18: ogfile2560_hs_v1, ogfile2560_s_v1, ogfile2560_hs_s_v1, ogfile2560_hs_s_v2, ogfile57_v1, ogfile57r300_v1, ogfile57r300m1_v1, ogfile57r300m1_v2, ogfile57r300m1_v3, ogfile57r300m1_v4, ogfilesi2560_v1, ogfilesi57_v1, ogfilesih57_v1, ogfilesih57p1_v1, ogfilesih57p2_v1 or ogfilesih57p3_v1; "
                              "for levels 19 and 20: ogfile2560_hs_v1, ogfile2560_hs_s_v1, ogfile2560_hs_s_v2, ogfile57_v1, ogfile57r300_v1, ogfile57r300m1_v1, ogfile57r300m1_v2, ogfile57r300m1_v3, ogfile57r300m1_v4, "
                              "ogfilesi2560_v1, ogfilesi57_v1, ogfilesih57_v1, ogfilesih57p1_v1, ogfilesih57p2_v1 or ogfilesih57p3_v1 (the XAVC S-I 4K step, after the state's own), ogfilesh25_v1 (XAVC S 4K 4:2:2 as HEVC, after the state's own); "
-                             "for levels 36, 37 and 38: dsqmenu_v5 (the De-Squeeze Display menu item: seven choices incl. turned-lens pillarbox, labels, a movie custom key; "
-                             "v4 with shorter labels), dsqmenu_v4, dsqmenu_v3, or the earlier dsqmenu_v2 / dsqlabel_v1")
+                             "for levels 36, 37 and 38: dsqmenu_v6 (the De-Squeeze Display menu item: nine choices, v5 plus 2.55:1 and 1.7V for a 1.7x lens), "
+                             "dsqmenu_v5 (seven choices incl. turned-lens pillarbox, labels, a movie custom key; v4 with shorter labels), dsqmenu_v4, dsqmenu_v3, or the earlier dsqmenu_v2 / dsqlabel_v1")
     parser.add_argument("--firmware-shown")
     parser.add_argument("--library-sha256", help="the SHA-256 of the library you reviewed; must equal the pinned one")
     args = parser.parse_args()
@@ -2278,7 +2338,7 @@ def main():
                 "yes" if out.get("library_sent") else "no",
                 {False: "no (confirmed)", True: "YES", None: "not sent" if not out.get("library_sent") and not args.remove_only else "UNKNOWN"}[out.get("library_on_camera_after")]))
             print("When this test sequence is over, cold boot the camera (battery out for 10 seconds). A cold boot, or a restart, also undoes "
-                  "whatever levels 5, 13, 16, 19 and 37 wrote: do not cold boot between the steps of one test.")
+                  "whatever levels 5, 13, 16, 19 and 37 wrote, and ends a level 40 producer: do not cold boot between the steps of one test.")
 
 
 if __name__ == "__main__":

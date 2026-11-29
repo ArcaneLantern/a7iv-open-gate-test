@@ -1,6 +1,50 @@
 {
- "design": "dsqmenu_v5",
+ "design": "dsqmenu_v6",
  "patches": [
+  {
+   "binary": "appFw.so",
+   "kind": "M-option",
+   "file_off": "0x3fe25a0",
+   "va": "0x3fe25a0",
+   "old": "7a010000170000005d060000",
+   "new": "000000000800000015080000",
+   "segment": "R-X (first PT_LOAD), VA = file offset",
+   "code": false,
+   "note": "option 1641 +0x30: condition -> 0 (always), value -> 8, setting 0x65d -> 0x815"
+  },
+  {
+   "binary": "appFw.so",
+   "kind": "M-option",
+   "file_off": "0x3fe25da",
+   "va": "0x3fe25da",
+   "old": "0000",
+   "new": "0100",
+   "segment": "R-X (first PT_LOAD), VA = file offset",
+   "code": false,
+   "note": "option 1641 +0x6a: column-19 flag on"
+  },
+  {
+   "binary": "appFw.so",
+   "kind": "M-option",
+   "file_off": "0x3fe2620",
+   "va": "0x3fe2620",
+   "old": "7b010000180000005d060000",
+   "new": "000000000700000015080000",
+   "segment": "R-X (first PT_LOAD), VA = file offset",
+   "code": false,
+   "note": "option 1642 +0x30: condition -> 0 (always), value -> 7, setting 0x65d -> 0x815"
+  },
+  {
+   "binary": "appFw.so",
+   "kind": "M-option",
+   "file_off": "0x3fe265a",
+   "va": "0x3fe265a",
+   "old": "0000",
+   "new": "0100",
+   "segment": "R-X (first PT_LOAD), VA = file offset",
+   "code": false,
+   "note": "option 1642 +0x6a: column-19 flag on"
+  },
   {
    "binary": "appFw.so",
    "kind": "M-option",
@@ -197,7 +241,7 @@
    "new": "runtime text id 0x01xxxxxx (written by the block)",
    "segment": "R-X (first PT_LOAD), VA = file offset",
    "code": false,
-   "note": "option 1645 +0x8 (text) -> the block's runtime text record '1.33V'; the helper never writes it, it checks it and puts it back"
+   "note": "option 1645 +0x8 (text) -> the block's runtime text record '2.55:1'; the helper never writes it, it checks it and puts it back"
   },
   {
    "binary": "appFw.so",
@@ -208,7 +252,7 @@
    "new": "runtime text id 0x01xxxxxx (written by the block)",
    "segment": "R-X (first PT_LOAD), VA = file offset",
    "code": false,
-   "note": "option 1645 +0x10 (help) -> the block's runtime text record '1.33V'; the helper never writes it, it checks it and puts it back"
+   "note": "option 1645 +0x10 (help) -> the block's runtime text record '2.55:1'; the helper never writes it, it checks it and puts it back"
   },
   {
    "binary": "appFw.so",
@@ -219,7 +263,7 @@
    "new": "runtime text id 0x01xxxxxx (written by the block)",
    "segment": "R-X (first PT_LOAD), VA = file offset",
    "code": false,
-   "note": "option 1644 +0x8 (text) -> the block's runtime text record '1.5V'; the helper never writes it, it checks it and puts it back"
+   "note": "option 1644 +0x8 (text) -> the block's runtime text record '1.33V'; the helper never writes it, it checks it and puts it back"
   },
   {
    "binary": "appFw.so",
@@ -230,7 +274,7 @@
    "new": "runtime text id 0x01xxxxxx (written by the block)",
    "segment": "R-X (first PT_LOAD), VA = file offset",
    "code": false,
-   "note": "option 1644 +0x10 (help) -> the block's runtime text record '1.5V'; the helper never writes it, it checks it and puts it back"
+   "note": "option 1644 +0x10 (help) -> the block's runtime text record '1.33V'; the helper never writes it, it checks it and puts it back"
   },
   {
    "binary": "appFw.so",
@@ -241,7 +285,7 @@
    "new": "runtime text id 0x01xxxxxx (written by the block)",
    "segment": "R-X (first PT_LOAD), VA = file offset",
    "code": false,
-   "note": "option 1643 +0x8 (text) -> the block's runtime text record '1.6V'; the helper never writes it, it checks it and puts it back"
+   "note": "option 1643 +0x8 (text) -> the block's runtime text record '1.5V'; the helper never writes it, it checks it and puts it back"
   },
   {
    "binary": "appFw.so",
@@ -252,7 +296,51 @@
    "new": "runtime text id 0x01xxxxxx (written by the block)",
    "segment": "R-X (first PT_LOAD), VA = file offset",
    "code": false,
-   "note": "option 1643 +0x10 (help) -> the block's runtime text record '1.6V'; the helper never writes it, it checks it and puts it back"
+   "note": "option 1643 +0x10 (help) -> the block's runtime text record '1.5V'; the helper never writes it, it checks it and puts it back"
+  },
+  {
+   "binary": "appFw.so",
+   "kind": "M-label",
+   "file_off": "0x3fe25f8",
+   "va": "0x3fe25f8",
+   "old": "138f0002",
+   "new": "runtime text id 0x01xxxxxx (written by the block)",
+   "segment": "R-X (first PT_LOAD), VA = file offset",
+   "code": false,
+   "note": "option 1642 +0x8 (text) -> the block's runtime text record '1.6V'; the helper never writes it, it checks it and puts it back"
+  },
+  {
+   "binary": "appFw.so",
+   "kind": "M-label",
+   "file_off": "0x3fe2600",
+   "va": "0x3fe2600",
+   "old": "2d8e0002",
+   "new": "runtime text id 0x01xxxxxx (written by the block)",
+   "segment": "R-X (first PT_LOAD), VA = file offset",
+   "code": false,
+   "note": "option 1642 +0x10 (help) -> the block's runtime text record '1.6V'; the helper never writes it, it checks it and puts it back"
+  },
+  {
+   "binary": "appFw.so",
+   "kind": "M-label",
+   "file_off": "0x3fe2578",
+   "va": "0x3fe2578",
+   "old": "018f0002",
+   "new": "runtime text id 0x01xxxxxx (written by the block)",
+   "segment": "R-X (first PT_LOAD), VA = file offset",
+   "code": false,
+   "note": "option 1641 +0x8 (text) -> the block's runtime text record '1.7V'; the helper never writes it, it checks it and puts it back"
+  },
+  {
+   "binary": "appFw.so",
+   "kind": "M-label",
+   "file_off": "0x3fe2580",
+   "va": "0x3fe2580",
+   "old": "2d8e0002",
+   "new": "runtime text id 0x01xxxxxx (written by the block)",
+   "segment": "R-X (first PT_LOAD), VA = file offset",
+   "code": false,
+   "note": "option 1641 +0x10 (help) -> the block's runtime text record '1.7V'; the helper never writes it, it checks it and puts it back"
   },
   {
    "binary": "appFw.so",
@@ -326,10 +414,10 @@
    "file_off": "0x590400a",
    "va": "0x591400a",
    "old": "000003000000",
-   "new": "010007000000",
+   "new": "010009000000",
    "segment": "RW (RELRO), VA = file offset + 0x10000",
    "code": false,
-   "note": "leaf 1085 +0x52 the column-19 flag on, +0x54 the row count 3 -> 7 (written last)"
+   "note": "leaf 1085 +0x52 the column-19 flag on, +0x54 the row count 3 -> 9 (written last)"
   }
  ]
 }

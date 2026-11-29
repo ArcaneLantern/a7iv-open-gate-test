@@ -13,7 +13,8 @@ All the steps go to the camera in ONE USB connection (one_session.py): no unplug
     --ntsc / --pal   answer that question on the command line
     --nr-off / --nr-on   noise reduction off, or kept, without the question
     --dsq-menu   one more step: Sony's De-Squeeze Display menu item in movie mode (MENU > Display Option), with
-                 3:2, 2:1, 2.25:1, 2.39:1 and 1.33V / 1.5V / 1.6V for a lens turned 90 degrees, on a custom key
+                 3:2, 2:1, 2.25:1, 2.39:1, 2.55:1 and 1.33V / 1.5V / 1.6V / 1.7V for a lens turned 90 degrees,
+                 on a custom key
     --replug     the old way: each step in its own USB connection, with an unplug and replug in between
     --no-cycle   leave out the C3 cycle        --no-lcd32   leave out the rear screen 3:2 and the C3 cycle
     --old-lcd    the rear-screen steps as before 2026-11-21 (no focus frames on the rear screen)
@@ -65,11 +66,12 @@ CYCLE_V7 = (19, "lcdcycle_v7", "306b255606bd39454785e40e9244ab004db6646d362f524e
             "which works on the camera, F969, plus the 2.25:1 state for 1.5x lenses)")
 CYCLES = (CYCLE, CYCLE_V5, CYCLE_V7)
 # 2026-11-29 (the owner: "add the new menu desqueeze options"): Sony's De-Squeeze Display menu item as the rear-screen preview setting, in
-# movie mode: 3:2, 2:1, 2.25:1, 2.39:1 and, for a lens turned 90 degrees, 1.33V / 1.5V / 1.6V; on a movie custom key (dsqmenu_v5, F1236;
-# its v4 works on the camera, F1225). Main-processor memory (im.elf) through /proc/self/mem; it drives the preview lines lcdfill_v2 and
-# lcdcycle_v7 set up, so it goes last and needs both. --dsq-menu.
-DSQ_MENU = (37, "dsqmenu_v5", "f9dd42ef433700dbbe78151f0deb513418cd6a771be6fdd124d369de92661dbf", "level3638",
-            "the De-Squeeze Display menu item: 3:2, 2:1, 2.25:1, 2.39:1, 1.33V, 1.5V, 1.6V in movie mode, and a movie custom key (dsqmenu_v5)")
+# movie mode: 3:2, 2:1, 2.25:1, 2.39:1, 2.55:1 and, for a lens turned 90 degrees, 1.33V / 1.5V / 1.6V / 1.7V; on a movie custom key. Since the
+# same day dsqmenu_v6 (the owner: "add 1.7x (2.55:1) for horizontal and vertical desqueeze"; v5 + the 1.7x pair; v4, seven of these choices,
+# works on the camera, F1225). Main-processor memory (im.elf) through /proc/self/mem; it drives the preview lines lcdfill_v2 and lcdcycle_v7
+# set up, so it goes last and needs both. --dsq-menu.
+DSQ_MENU = (37, "dsqmenu_v6", "f381c169bd0893c7d5a69980dccb55122f2f69211aef516d20abf03e2a997634", "level3638",
+            "the De-Squeeze Display menu item: 3:2, 2:1, 2.25:1, 2.39:1, 2.55:1, 1.33V, 1.5V, 1.6V, 1.7V in movie mode, and a movie custom key (dsqmenu_v6)")
 ENC_57 = (19, "ogfile57_v1", "aa1f318fafe1a71a5286b076c2f4fc274f68f196aeaf9bf8518b4841dd2c5f8a", "level1920",
           "the encoder side for 5760x3840: both cores, memory, XAVC HS 4K and XAVC S 4K")
 # 2026-11-21, a test the owner asked for: ENC_57 with the 100M record settings at 300 Mbps (build/build_og57.py --rate300; the rate figures and
@@ -432,8 +434,8 @@ def main():
                                                           "the end, nrvoff_v1 and nrsoff_v1 (proven on the camera, F1058); without --nr-off or --nr-on the script asks")
     ap.add_argument("--nr-on", action="store_true", help="keep the camera's noise reduction (no question)")
     ap.add_argument("--dsq-menu", action="store_true", help="one more step at the end: the De-Squeeze Display menu item (MENU > Display Option, "
-                                                            "movie mode) with 3:2, 2:1, 2.25:1, 2.39:1, 1.33V, 1.5V, 1.6V and a movie custom key "
-                                                            "(dsqmenu_v5); needs the rear-screen steps (lcdfill_v2 and lcdcycle_v7)")
+                                                            "movie mode) with 3:2, 2:1, 2.25:1, 2.39:1, 2.55:1, 1.33V, 1.5V, 1.6V, 1.7V and a movie "
+                                                            "custom key (dsqmenu_v6); needs the rear-screen steps (lcdfill_v2 and lcdcycle_v7)")
     ap.add_argument("--replug", action="store_true", help="the old way: each step in its own USB session, with an unplug and replug of the "
                                                           "cable in between. Without it every step goes in ONE USB session (since 2026-11-29)")
     ap.add_argument("--ntsc", action="store_true", help="the camera's NTSC/PAL Selector is on NTSC (24p); without --ntsc or --pal the script asks")
@@ -629,8 +631,9 @@ def main():
         say("     Press C3 to step the rear screen 3:2 -> 2:1 -> 2.25:1 -> 2.4:1 -> 3:2 (say what")
         say("     each press shows). Avoid touching the screen or other buttons while the steps run.")
     if DSQ_MENU in steps:
-        say("     MENU > Display Option > De-Squeeze Display (movie): 3:2, 2:1, 2.25:1, 2.39:1, and 1.33V / 1.5V / 1.6V for an anamorphic")
-        say("     lens turned 90 degrees (bars left and right). C3 cycles the letterbox ones. To put it on a key: MENU > Setup > Custom Key")
+        say("     MENU > Display Option > De-Squeeze Display (movie): 3:2, 2:1, 2.25:1, 2.39:1, 2.55:1 (1.7x), and 1.33V / 1.5V / 1.6V / 1.7V")
+        say("     for an anamorphic lens turned 90 degrees (bars left and right). C3 cycles 3:2 / 2:1 / 2.25:1 / 2.4:1 (not 2.55:1 or a V")
+        say("     choice: pick another choice first). To put it on a key: MENU > Setup > Custom Key")
         say("     (movie), a key other than C3, page Display Option. A custom key stays assigned after a cold boot but then does nothing.")
     elif CYCLE in steps or CYCLE_V5 in steps:
         say("     Press C3 to step the rear screen 3:2 -> 2:1 -> 2.4:1 -> 3:2 (say what")

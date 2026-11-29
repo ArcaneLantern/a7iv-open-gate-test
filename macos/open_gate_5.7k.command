@@ -4,5 +4,8 @@
 # Asks whether the camera is set to NTSC (24p) or PAL (25p, XAVC S 4K only), and whether to switch the camera's noise reduction off.
 # Extra options are passed on, e.g.  --ntsc  --pal  --nr-off  --nr-on  --dsq-menu  --replug  --dry-run  --selftest  --no-cycle  --no-lcd32  --old-lcd  --no-meta  --rate100
 # Cold boot with the battery out before running, and set Proxy Recording to Off.
+VERSION="1.6"
+printf '\033]0;%s\007' "A7 IV open gate 5.7K - kit $VERSION"
+echo "==== A7 IV open gate 5.7K, kit $VERSION ===="
 cd "$(dirname "$0")" || exit 1
 exec "$PWD/run.sh" --real57 "$@"

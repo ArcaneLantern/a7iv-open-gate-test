@@ -80,10 +80,11 @@ macos/open_gate_4k.command and macos/open_gate_5.7k.command: the same two, on a 
 
 
 <h3>De-Squeeze Display menu (optional)</h3>
-<p>One more step at the end adds Sony's De-Squeeze Display item to the movie menu (MENU &gt; Display Option &gt; De-Squeeze Display). It offers 3:2, 2:1, 2.25:1 and 2.39:1. For an anamorphic lens turned 90 degrees it also offers 1.33V, 1.5V and 1.6V, with bars left and right. C3 still cycles the letterbox ones.</p>
+<p>One more step at the end adds Sony's De-Squeeze Display item to the movie menu (MENU &gt; Display Option &gt; De-Squeeze Display). It offers 3:2, 2:1, 2.25:1, 2.39:1 and 2.55:1 (for a 1.7x lens). For an anamorphic lens turned 90 degrees it also offers 1.33V, 1.5V, 1.6V and 1.7V, with bars left and right. C3 still cycles 3:2, 2:1, 2.25:1 and 2.4:1; on 2.55:1 or a V choice it does nothing, so pick another choice from the menu first.</p>
 <p>To put it on a key: MENU &gt; Setup &gt; Custom Key (movie), any key other than C3, page Display Option. After a cold boot the key stays assigned but does nothing until you apply again.</p>
 <p>It needs the rear-screen steps, so it does not combine with <em>--no-lcd32</em>, <em>--no-cycle</em> or <em>--old-lcd</em>. On the command line it is <em>--dsq-menu</em>; in the app and the desktop window it is the "De-Squeeze Display menu" box.</p>
-<p>An earlier build of this menu works on the camera. This build only shortens the turned-lens labels so they fit the custom key's list, and it has not run on a camera yet.</p>
+<p>An earlier build of this menu, with seven of these choices, works on the camera. This build shortens the turned-lens labels so they fit the custom key's list and adds 2.55:1 and 1.7V. It has not run on a camera yet.</p>
+<p>Each launcher now shows the kit's version when it starts (kit 1.6), and the app shows its version under the title.</p>
 
 
 <h3>Desktop window (Windows and macOS)</h3>
