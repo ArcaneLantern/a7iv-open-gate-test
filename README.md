@@ -62,6 +62,8 @@ macos/open_gate_4k.command and macos/open_gate_5.7k.command: the same two, on a 
 
 
 <h3>Android</h3>
+<p><b>App 1.9 (2026-11-29): USB fix.</b> The app now sends every USB write to the camera in pieces of 16 KB, as a PC does. Before, a phone often failed to send the larger programs (about 50 KB) in one go: the run stopped with "The write got no answer" and the camera dropped off USB (seen on an A7S III tester's phone). The camera receives exactly the same data, and the kit's files are unchanged. Not run on a phone yet.</p>
+
 <p><b>App 1.8 (2026-11-29): new screen.</b> It scrolls at any text size, with <i>Setup</i> and <i>Log</i> tabs; <i>Self-test</i>, <i>Dry run</i>, <i>USB devices</i> and <i>Export logs</i> are under <i>Tools</i>; a run shows its last line, whether the camera is on USB and then the result in a bar at the bottom, and <i>Share zip</i> sends the exported logs from the phone. The buttons run the same steps as before.</p>
 
 <p>You need a USB C to C cable and a phone/device that supports OTG. Install the app. Open it, turn the camera to stills dial, connect it, turn it on, select "Image Transfer (MSC)", select your options and tap "Apply to camera"</p>
