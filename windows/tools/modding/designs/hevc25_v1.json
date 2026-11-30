@@ -1,0 +1,25 @@
+{
+ "design": "hevc25_v1",
+ "patches": [
+  {
+   "binary": "appFw.so",
+   "kind": "vpc-record",
+   "file_off": "0x361df24",
+   "va": "0x361df24",
+   "old": "40008052",
+   "new": "e0008052",
+   "code": true,
+   "note": "mpr_SetMovieRecParam: the record path's VideoParamComb of XAVC S 4K 4:2:2 10-bit (the FX2's rdD): mov w0,#2 -> mov w0,#7"
+  },
+  {
+   "binary": "appFw.so",
+   "kind": "vpc-status",
+   "file_off": "0x36183f4",
+   "va": "0x36183f4",
+   "old": "40008052",
+   "new": "e0008052",
+   "code": true,
+   "note": "convert2MovieMainParams, movie group: the status / remaining-time copy of the same value (the FX2's s25D): mov w0,#2 -> mov w0,#7"
+  }
+ ]
+}

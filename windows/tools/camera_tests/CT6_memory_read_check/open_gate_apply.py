@@ -1,11 +1,13 @@
 """Apply an open-gate state to a Sony A7 IV (firmware 6.02) for this power-on: 4K (3840x2560) or, with --real57,
-5.7K (5760x3840), each with the rear screen at 3:2 and the C3 de-squeeze preview cycle (3:2 -> 2:1 -> 2.25:1 -> 2.4:1).
+5.7K (5760x3840), or with --size 6912x2880 (6.9K, 2.4:1: the whole 3:2 sensor squeezed vertically) or, on PAL, one of
+five sizes beyond 5.7K up to 6528x4288, each with the rear screen at 3:2 and the C3 de-squeeze preview cycle (3:2 -> 2:1 -> 2.25:1 -> 2.4:1).
 The MP4 headers say the file's real size, so editors open it at 3:2 without a remux (Sony's XML still says
 3840x2160 16:9). 5.7K is coded without B pictures (no duplicate frames); the camera does not play 5.7K files back.
 
 Temporary: memory only. A cold boot (battery out for 10 seconds) returns the camera to stock.
 Run it through open_gate_4k.cmd or open_gate_5.7k.cmd, or on macOS through macos/open_gate_4k.command or
-macos/open_gate_5.7k.command.
+macos/open_gate_5.7k.command; 6.9K and the sizes beyond 5.7K through open_gate_6.9k.cmd, open_gate_beyond_5.7k_pal.cmd, the desktop
+window or the app.
 It asks whether the camera is set to NTSC (24p) or PAL (25p, XAVC S 4K only); step 2 differs between the two.
 It also asks whether to switch the camera's movie noise reduction off (temporal and spatial: two more steps).
 All the steps go to the camera in ONE USB connection (one_session.py): no unplugging between steps.
@@ -15,6 +17,9 @@ All the steps go to the camera in ONE USB connection (one_session.py): no unplug
     --dsq-menu   one more step: Sony's De-Squeeze Display menu item in movie and stills (MENU > Display Option),
                  with 3:2, 2:1, 2.25:1, 2.39:1, 2.55:1 and 1.33V / 1.5V / 1.6V / 1.7V for a lens turned 90
                  degrees, on a custom key; one setting for both modes
+    --size       6912x2880 (NTSC or PAL), or PAL only 5760x4224 / 6144x3968 / 6144x4096 / 6528x4224 / 6528x4288 (ran on a PAL FX2)
+    --si         XAVC S-I 4K (All-Intra) as well (4K or 5.7K)          --si-hevc   XAVC S-I 4K recorded as HEVC, I pictures only
+    --hevc25     PAL only: XAVC S 4K 25p 4:2:2 10-bit records HEVC (H.265) (two code words)
     --replug     the old way: each step in its own USB connection, with an unplug and replug in between
     --no-cycle   leave out the C3 cycle        --no-lcd32   leave out the rear screen 3:2 and the C3 cycle
     --old-lcd    the rear-screen steps as before 2026-11-21 (no focus frames on the rear screen)
@@ -44,6 +49,29 @@ BASE = [
     (5, "ogsq_v3", "527c12d151824a5431dafc46693033ea53add09b96dd59e39aa975139e454446", "level56", "the full-height picture, every sensor row"),
 ]
 PIC_57N = (5, "og57n_v1", "2ad88f667330657007d7666a0d88c651d77a7d9f6487b39c88640e85aac1f7b4", "level56", "the full-height picture, 5760x3840 out of the first scaler, the firmware's own column geometry")
+# 2026-11-20: the anamorphic-native 2.4:1 state for 1.6x lenses (file 6912x2880; F907). Two first-scaler variants for the same file.
+PIC_AN7008 = (5, "ogan7008_v1", "1a38d659b36173dfdbc8f064de324dfde68f0b21d13bdc62919f0e023be974a8", "level56", "the full-height picture, 7008x2920 out of the first scaler: every sensor column one to one, rows reduced 1.6 times")
+OUT_AN69 = (16, "ogan69cp_v1", "54f3225321135c6553fa273929502673237357fea9bf4c2c6c52103c61739eb8", "level1617",
+            "four scaler units, a buffer for the output picture (30.8 MB units) and its id in the size table, the output size 6912x2880")
+ENC_AN69 = (19, "ogfile69_v1", "a3a6e068c53bc49adecfb48e55894c5310effdfa8fe0948123c03350165b32e0", "level1920",
+            "the encoder side for 6912x2880: both cores, memory, XAVC HS 4K and XAVC S 4K")
+# 2026-12-01 (the owner: "add the 6.9K 2.4x vertical from the a7iv i was privately testing to all 3": the whole 3:2 sensor area squeezed vertically into
+# 6912x2880, 2.4:1; modding/OG69K_PORT.md): the encoder step brought up to the 5.7K state's (300 Mbps on the 100M+ settings, I and P pictures only, the HEVC
+# first picture shown, MP4 headers saying 6912x2880; ogfile69r300m1_v4 = ogfile69_v1 + what ogfile57r300m1_v4 gained), and the PAL sensor step (mode 0x880).
+# The proven state (F908, 2026-11-20, NTSC, XAVC HS 4K 24p) used ogfile69_v1, which --no-meta puts back.
+ENC_AN69_V4 = (19, "ogfile69r300m1_v4", "ce9336515168f7d2f2c3f00e422bef09a26bc784251ba24f0da514159c635811", "level1920",
+               "the encoder side for 6912x2880 at 300 Mbps on the 100M settings, I and P pictures only, the MP4 headers saying 6912x2880")
+PAL_AN7008 = (5, "ogan7008_880_v1", "c05b6b42a762b0ce1ef13a3923fd792384fda04b74f8fa276029465110fade5f", "level56",
+              "the full-height picture, 7008x2920 out of the first scaler, in drive mode 0x880 (camera set to PAL, 25p)")
+# 2026-12-01 (the owner: "add in the HEVC S-I change to the public a7iv repo" and "port the additional ... framerates from the FX2 repo ... both in H265/HEVC options"):
+# the codec options of the public states. --si / --si-hevc: one level 19 step right after the state's encoder step (XAVC S-I 4K, AVC all-intra: ENC_SI_2560 / ENC_SI_57;
+# XAVC S-I 4K recorded as HEVC, I pictures only: ENC_SIH_2560_P1 / ENC_SIH_57_P1, the fallback design that recorded at 5.7K, F1017). --hevc25: PAL only, the two
+# appFw.so words that make XAVC S 4K 25p 4:2:2 10-bit record HEVC (the FX2 kit's pull request 19, which ran on a PAL FX2; hevc25_v1 = both words in one step).
+# modding/OGSI_PORT.md, OGHEVC25_PORT.md. NOT RUN on an A7 IV, except the 5.7K S-I steps (F1014, F1017).
+ENC_SIH_2560_P1 = (19, "ogfilesih2560p1_v1", "ee296a456f87cb84170f00796c4e92057fb938572a04e00ef6bcdfc82bab0912", "level1920",
+                   "XAVC S-I 4K recorded as HEVC with I pictures only at 3840x2560 (XAVC HS's I/P channel with a GOP of one picture, Sony's 300 Mbps figures)")
+HEVC25 = (19, "hevc25_v1", "ac4b24cad1872c91be03a892a831109f82a15a4f87813bde73867897050c6132", "level1920",
+          "two instructions of the camera application's code: XAVC S 4K 25p 4:2:2 10-bit records HEVC (H.265) instead of AVC (record path and status path)")
 OUT_2560 = (16, "outsz2560_v1", "af755e0b5dc17586565947f49cc4be839d1cdef6dfd2db739b9123db53ab59d7", "level1617", "the output size 3840x2560")
 ENC_HS_S = (19, "ogfile2560_hs_s_v1", "7a354f584b36bc38309f8257cd04784c6d245d3de2ae8e4a96a7b3ca0a21a7a2", "level1920", "the encoder side for XAVC HS 4K and XAVC S 4K")
 OUT_57 = (16, "og57cp_v3", "eb14cbfff320dd8b23e5fd70326a115fc23350029e7dbe187b9979301dd6d599", "level1617",
@@ -94,6 +122,15 @@ ENC_HS_S_V2 = (19, "ogfile2560_hs_s_v2", "cbd83147596c92ba5c5f715fc336d09839576a
 ENC_57_300_M1_V4 = (19, "ogfile57r300m1_v4", "cbd9c4e942676ca29f62acd966ba73750919d416c0641dbe7447c471480296ad", "level1920",
                     "the encoder side for 5760x3840 at 300 Mbps on the 100M settings, I and P pictures only in every record setting, an HEVC "
                     "recording's edit list starting at 0, and the MP4 headers saying 5760x3840 (v3 plus nine libmpr.so sites)")
+# 2026-11-25 (the owner: "can we make a new test script that applies the same open gate to XAVC S-I 4K mode?"; build/build_ogfile_si.py): one more
+# level 19 step after the state's step 4, for XAVC S-I 4K (AVC intra 4:2:2 10-bit, both encoder cores) at 23.98p/25p. Data only; it shares no byte
+# with step 4 (build/emu_ogfilesi_on_state.py). Not run on a camera when written.
+ENC_SI_2560 = (19, "ogfilesi2560_v1", "d8bba034c1ecb5e476f839ee0fe362423eefadbf032d4e82187553d11fa6fe49", "level1920",
+               "the encoder side for XAVC S-I 4K at 3840x2560: the encoder request (libmpr.so comb row 9), the four S-I 4K 24p/25p descriptors "
+               "and their profiles")
+ENC_SI_57 = (19, "ogfilesi57_v1", "62fa8f86f367255dde5f9924b15b7204dc30233072538d7a43673e047e04b5d9", "level1920",
+             "the encoder side for XAVC S-I 4K at 5760x3840: the encoder request (libmpr.so comb row 9), the four S-I 4K 24p/25p descriptors "
+             "and their profiles, Level 6")
 # 2026-11-25 (the owner, after ENC_SI_57 worked at 24p, F1014: "build a variant of the 5.7K S-I script, and attempt to make it use HEVC in S-I mode
 # (so I frames only)"; build/build_ogfile_sih.py): the same place in the 5.7K state, INSTEAD of ENC_SI_57. XAVC S-I 4K is asked as HEVC, coded as
 # I pictures only, in an hvc1 MP4. ENC_SIH_57 is an HEVC intra channel (PredMode 0, as HEIF stills; S-I's 240M/250M per-picture budget);
@@ -119,7 +156,7 @@ PAL_SQ = (5, "ogsq880_v1", "f7db0d936713a2a41acdfc7746828ea7d0a201b32fc58a166529
           "the full-height picture, every sensor row, in drive mode 0x880 (camera set to PAL, 25p)")
 PAL_57N = (5, "og57n880_v1", "e2908a73cecab247d5d37be5d757beeb9a1c30fcf60f55aa0a481b93af527760", "level56",
            "the full-height picture, 5760x3840 out of the first scaler, in drive mode 0x880 (camera set to PAL, 25p)")
-PAL = {"ogsq_v3": PAL_SQ, "og57n_v1": PAL_57N}
+PAL = {"ogsq_v3": PAL_SQ, "og57n_v1": PAL_57N, "ogan7008_v1": PAL_AN7008}
 # 2026-11-26 (the owner: "open gate in S35 mode for 50p and 60p ... a 3840x2560 option and a ~4672x3114 ... option"; build/build_og_s35.py,
 # modding/OGS35_TEST.md): Super 35 4K at 59.94p (NTSC) and 50p (PAL) runs drive mode 0x821. Step 1 is the sensor side: the sensor's own window
 # 4672x3120 from row 774 in a new register-matrix column (0x821 only), the mode's tables and picture records, and its stored record. The library
@@ -151,6 +188,50 @@ NRV_OFF = (16, "nrvoff_v1", "767a7baffb48446f6cf6e950a3e4376719207fd57f4606d69ab
 NRS_OFF = (16, "nrsoff_v1", "5ff2dc8e4988f00c9bf52b0d89416535705616c4506d6201a25ff9c4a608e199", "level1617",
            "spatial noise reduction off: the firmware's own developer switch CamNrOnOff (byte 0x1a39189), 0 to 1")
 NR_TESTS = ("nr-4k", "nr-5.7k")
+# 2026-12-01 (the owner: "port the additional open gate modes and framerates from the FX2 repo ... add them all as options"): open gate BEYOND 5.7K on a
+# camera set to PAL (XAVC S 4K 25p, drive mode 0x880): five sizes up to 6528x4288, the FX2 kit's pull request 18 (a contributor's; each size ran on a PAL FX2
+# 1.01, 2026-11-28) ported to the A7 IV by build/build_og_beyond57k.py (modding/OGBEYOND57K_PORT.md). They take the place of the real 5.7K state's steps 2-4.
+# NOT RUN on an A7 IV. 6144x4096 and up record 4:2:0 8-bit at 100M (4:2:2 does not fit above ~25 MP).
+BEYOND_SIZES = ('5760x4224', '6144x3968', '6144x4096', '6528x4224', '6528x4288')
+BEYOND = {
+    '5760x4224': {
+        "pic": (5, 'og5760x4224n880_v1', 'e4d933fea900e7f0e606eb2dddee1dbdbe13d90e0457cf12f84011553a00e51f', "level56",
+                "the full-height picture, 5760x4224 out of the first scaler, in drive mode 0x880 (camera set to PAL, 25p; pixel aspect 1.100)"),
+        "out": (16, 'og5760x4224cp_v1', '07da30c4a51a574890e1dd337df90466a6d5d7e1bcc8401a5cca723796171b26', "level1617",
+                "four scaler units, an output buffer for the larger picture and the output size 5760x4224"),
+        "enc": (19, 'ogfile5760x4224_v1', '6792f9588e57d5caf769a619402c6849d6d5ce96a60b77094895bc86da690c4b', "level1920",
+                "the encoder side for 5760x4224 at 300 Mbps, I and P pictures only, and the MP4 headers saying 5760x4224")},
+    '6144x3968': {
+        "pic": (5, 'og6144x3968n880_v1', '1d05e419e9925f5599ab573af45504240025ddd38d8b05c22fb2607d155a2aae', "level56",
+                "the full-height picture, 6144x3968 out of the first scaler, in drive mode 0x880 (camera set to PAL, 25p; pixel aspect 0.969)"),
+        "out": (16, 'og6144x3968cp_v1', '09d6f463f768978bb22bec855aedc4ea6b3114e35c24af8a04f894a2643fa282', "level1617",
+                "four scaler units, an output buffer for the larger picture and the output size 6144x3968"),
+        "enc": (19, 'ogfile6144x3968_v1', '8a960593f90982c91d84111788d9ecc840c45310915a47b5773bb20bbd7c973d', "level1920",
+                "the encoder side for 6144x3968 at 300 Mbps, I and P pictures only, and the MP4 headers saying 6144x3968")},
+    '6144x4096': {
+        "pic": (5, 'og6144x4096n880_v1', '582f4d37a70917f3923d844a3020d59b3970e106ee1856bbf3aceb41a5888611', "level56",
+                "the full-height picture, 6144x4096 out of the first scaler, in drive mode 0x880 (camera set to PAL, 25p; pixel aspect 1.000)"),
+        "out": (16, 'og6144x4096cp_v1', '7bc0e6cccee89e4e655b598d5c5285dd02f6d76b89cf6ebfb506d23d0b3d4318', "level1617",
+                "four scaler units, an output buffer for the larger picture and the output size 6144x4096"),
+        "enc": (19, 'ogfile6144x4096_v1', '1825d687bbd65f7d1944acbe3447d941a0e1574009798e8f2aa090a2923ddb4b', "level1920",
+                "the encoder side for 6144x4096 at 300 Mbps, I and P pictures only, and the MP4 headers saying 6144x4096")},
+    '6528x4224': {
+        "pic": (5, 'og6528x4224n880_v1', '42334812835351d2a5f55fbe87b8f8468dd32e14a90006a13d9b82abeae0117d', "level56",
+                "the full-height picture, 6528x4224 out of the first scaler, in drive mode 0x880 (camera set to PAL, 25p; pixel aspect 0.971)"),
+        "out": (16, 'og6528x4224cp_v1', 'f3dd35c99fad8bce41af82ee5870e55912479b6224f9c0a259e51a45df04cbdb', "level1617",
+                "four scaler units, an output buffer for the larger picture and the output size 6528x4224"),
+        "enc": (19, 'ogfile6528x4224_v1', '8e0078b7ccb8e5543783bdf1a1fb78c7ece1b6dc85162c4f19fd7109dfcf7af1', "level1920",
+                "the encoder side for 6528x4224 at 300 Mbps, I and P pictures only, and the MP4 headers saying 6528x4224")},
+    '6528x4288': {
+        "pic": (5, 'og6528x4288n880_v1', '515768c2f58bd26ad1cf442484b2d5aea5273d7f460620ba82a3e683a7f2664c', "level56",
+                "the full-height picture, 6528x4288 out of the first scaler, in drive mode 0x880 (camera set to PAL, 25p; pixel aspect 0.985)"),
+        "out": (16, 'og6528x4288cp_v1', '7a98a8c4ab2d62d1417bb3a8bff55ff10e8c723e17492198d6aacdcb552c3c24', "level1617",
+                "four scaler units, an output buffer for the larger picture and the output size 6528x4288"),
+        "enc": (19, 'ogfile6528x4288_v1', 'b782c7ac913fb99ddbe1776cba202b54d42c9ab3a8e25a5df8225382b5863dcb', "level1920",
+                "the encoder side for 6528x4288 at 300 Mbps, I and P pictures only, and the MP4 headers saying 6528x4288")},
+}
+PIXEL_ASPECT = {'5760x4224': '1.100', '6144x3968': '0.969', '6144x4096': '1.000', '6528x4224': '0.971', '6528x4288': '0.985'}
+REC_422 = {'5760x4224': True, '6144x3968': True, '6144x4096': True, '6528x4224': False, '6528x4288': False}
 RATE = {"NTSC": "24p", "PAL": "25p"}
 BOTH = "XAVC HS 4K or XAVC S 4K"
 STATES = {
@@ -176,6 +257,30 @@ STATES = {
 }
 
 
+
+# the beyond-5.7K states (PAL only: key "pal_size"; the sensor step is already the mode-0x880 design, so PAL maps it to itself)
+for _size, _d in BEYOND.items():
+    PAL[_d["pic"][1]] = _d["pic"]
+    STATES["beyond-" + _size] = {
+        "steps": BASE[:1] + [_d["pic"], _d["out"], _d["enc"], LCD_32, CYCLE_V7], "formats": "XAVC S 4K", "size": _size, "test": None, "pal_size": True,
+        "title": "Open gate for the Sony A7 IV: a %s recording of the whole 3:2 sensor area, beyond 5.7K (PAL only)" % _size,
+        "notes": ["Open gate beyond 5.7K on a camera set to PAL: XAVC S 4K 25p, a %s file (pixel aspect %s), 300 Mbps, I and P pictures only," % (_size, PIXEL_ASPECT[_size]),
+                  "MP4 headers saying %s. Set Record Setting to %s." % (_size, "140M 4:2:2 10-bit (100M 4:2:0 8-bit also works)" if REC_422[_size]
+                                                                      else "100M 4:2:0 8-bit (4:2:2 does not fit at this size)"),
+                  "Use a fast card (V90 SD or CFexpress Type A). The camera does not play these files back. Set Proxy Recording to Off.",
+                  "Do NOT change the file format or the frame rate while it is applied (on an FX2 a switch to XAVC HS 4K crashed the image processor).",
+                  "These sizes ran on a PAL FX2 (2026-11-28); NOT YET RUN ON AN A7 IV. If it fails, say so and send the session folder.",
+                  "C3 steps the rear screen 3:2 -> 2:1 (1.33x) -> 2.25:1 (1.5x) -> 2.4:1 (1.6x) in movie mode."]}
+STATES["size-6912x2880"] = {
+    "steps": BASE[:1] + [PIC_AN7008, OUT_AN69, ENC_AN69_V4, LCD_32, CYCLE_V7], "formats": BOTH, "size": "6912x2880", "test": None,
+    "title": "Open gate for the Sony A7 IV: a 6912x2880 (2.4:1) recording of the whole 3:2 sensor area, squeezed vertically (6.9K)",
+    "notes": ["The whole 3:2 sensor area (7008x4672) is stored 2.4:1: every sensor column, the rows reduced 1.6 times. With a 1.6x anamorphic lens the file",
+              "has square pixels and needs no de-squeeze. With an ordinary lens the picture looks stretched sideways by 1.6: that is expected.",
+              "6912 wide, not 7008, because the four scaler units take widths in multiples of 128. The MP4 headers say 6912x2880.",
+              "The classic encoder step (the one that recorded on the camera, F908, 24p XAVC HS 4K, the menu's own bit rate, headers 3840x2160) is --no-meta.",
+              "The record settings marked 100M record at about 300 Mbps (peaks to 340): use a fast card (V90 SD or CFexpress Type A). No in-camera playback.",
+              "NOT YET RUN in this form: the 300 Mbps encoder step, XAVC S 4K, PAL (25p), and the rear-screen steps in this state (they were never run with it).",
+              "IF THE CAMERA RESTARTS OR FREEZES: do not cold boot; connect USB and say so (level 10 reads the crash report)."]}
 NR_SPATIAL_NOTES = ["Spatial step: the firmware's own developer switch for the spatial noise-reduction stage (CamNrOnOff) is set",
                     "to off. Expect finer, sharper-looking grain and more chroma noise. It has not run on a camera: it may do",
                     "nothing (if the camera resets the switch) or spoil the picture. It also reaches photographs taken meanwhile.",
@@ -419,6 +524,17 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.set_defaults(hs_only=False, with_xavc_s=False, test=None, lcd32=False, cycle=False, spatial=False, spatial_only=False)
     ap.add_argument("--real57", action="store_true", help="the real 5760x3840 state (F906): first scaler 5760x3840 (og57n_v1), XAVC HS 4K at 24p, with the rear-screen steps")
+    ap.add_argument("--si", action="store_true", help="XAVC S-I 4K (All-Intra, AVC 4:2:2 10-bit, both encoder cores) as well: one more encoder step after the state's, at 3840x2560 or "
+                    "5760x3840 (the 5.7K one ran at 24p, F1014; the 3840x2560 one has not run). Set File Format XAVC S-I 4K. A V90 card")
+    ap.add_argument("--si-hevc", dest="si_hevc", action="store_true", help="XAVC S-I 4K recorded as HEVC (H.265), I pictures only (every frame a sync sample): one more encoder step "
+                    "after the state's, at 3840x2560 or 5760x3840 (the 5.7K one ran, F1017; the 3840x2560 one has not run). Set File Format XAVC S-I 4K. Sony's 300 Mbps figure "
+                    "(not the menu's 240M / 250M): a V90 card. Not with --si, --no-meta or --rate100")
+    ap.add_argument("--hevc25", action="store_true", help="PAL only: two more code words (hevc25_v1) so that XAVC S 4K 25p 4:2:2 10-bit records HEVC (H.265) instead of AVC, at the "
+                    "state's size (the FX2 kit's pull request 19, which ran on a PAL FX2; NOT YET RUN ON AN A7 IV). Set XAVC S 4K, 25p, 140M 4:2:2 10-bit. Not with --si, "
+                    "--si-hevc or --rate100")
+    ap.add_argument("--size", choices=BEYOND_SIZES + ("6912x2880",), help="6912x2880 (2.4:1, the whole 3:2 sensor squeezed vertically; NTSC or PAL), or PAL only (the FX2 kit's pull request 18, ported 2026-12-01; NOT YET RUN ON AN A7 IV): open gate BEYOND 5.7K, "
+                    "XAVC S 4K 25p at 300 Mbps in this size, in place of the 4K / --real57 state; the rear-screen steps as the other states have them. 6144x4096 and "
+                    "up: record 100M 4:2:0 8-bit")
     ap.add_argument("--hevc-gop1", action="store_true", help="with --test si-hevc-5.7k: the fallback step ogfilesih57p1_v1 (XAVC HS's I/P channel with a GOP of one picture) "
                                                              "instead of the HEVC intra channel")
     ap.add_argument("--hevc-gop1-intrarc", action="store_true", help="with --test si-hevc-5.7k: ogfilesih57p2_v1, the --hevc-gop1 channel with the intra "
@@ -445,9 +561,16 @@ def main():
     ap.add_argument("--dry-run", action="store_true", help="show what each step would send, on a simulated camera; nothing is sent")
     ap.add_argument("--selftest", action="store_true", help="run each step's self-test on a simulated camera; nothing is sent")
     args = ap.parse_args()
-    if sum(bool(x) for x in (args.test, args.hs_only, args.real57)) > 1:
-        raise SystemExit("--test, --hs-only and --real57 do not go together. Nothing was sent.")
-    st = STATES[args.test or ("real57" if args.real57 else "hs-only" if args.hs_only else "default")]
+    if sum(bool(x) for x in (args.test, args.hs_only, args.real57, args.size)) > 1:
+        raise SystemExit("--test, --hs-only, --real57 and --size do not go together. Nothing was sent.")
+    beyond = args.size in BEYOND_SIZES
+    if beyond and (args.rate100 or args.no_meta):
+        raise SystemExit("--rate100 and --no-meta do not go with these sizes: they have one encoder step (300 Mbps, headers at the real size). Nothing was sent.")
+    if args.size == "6912x2880" and args.rate100:
+        raise SystemExit("--rate100 does not go with 6912x2880 (--no-meta gives the classic step with the menu's bit rate). Nothing was sent.")
+    if beyond and args.ntsc:
+        raise SystemExit("--size %s is for a camera set to PAL (XAVC S 4K 25p, drive mode 0x880): the sensor steps of these sizes exist for PAL only. Nothing was sent." % args.size)
+    st = STATES[args.test or (("beyond-" if beyond else "size-") + args.size if args.size else "real57" if args.real57 else "hs-only" if args.hs_only else "default")]
     steps, formats, size = st["steps"], st["formats"], st["size"]
     if args.lcd32 and LCD_32 not in steps:
         steps = steps + [LCD_32]
@@ -470,7 +593,42 @@ def main():
     if args.no_meta:
         if ENC_SIH_57 in steps:
             raise SystemExit("--no-meta does not go with the HEVC S-I test: its MP4 track takes the 5760x3840 size from step 4's header sites. Nothing was sent.")
-        steps = [{ENC_HS_S_V2: ENC_HS_S, ENC_57_300_M1_V4: ENC_57_300_M1ALL}.get(x, x) for x in steps]
+        steps = [{ENC_HS_S_V2: ENC_HS_S, ENC_57_300_M1_V4: ENC_57_300_M1ALL, ENC_AN69_V4: ENC_AN69}.get(x, x) for x in steps]
+    if sum(bool(x) for x in (args.si, args.si_hevc, args.hevc25)) > 1:
+        raise SystemExit("--si, --si-hevc and --hevc25 do not go together: one codec choice. Nothing was sent.")
+    if args.si or args.si_hevc or args.hevc25:
+        if args.test:
+            raise SystemExit("--si, --si-hevc and --hevc25 go with the kit's own states, not with --test. Nothing was sent.")
+        at = next((i for i, x in enumerate(steps) if x in (ENC_HS_S_V2, ENC_HS_S, ENC_57_300_M1_V4, ENC_57_300_M1ALL, ENC_57_300, ENC_57, ENC_AN69_V4, ENC_AN69) + tuple(d["enc"] for d in BEYOND.values())), None)
+        if at is None:
+            raise SystemExit("This state has no encoder step to put the codec step after. Nothing was sent.")
+        if args.hevc25:
+            if args.ntsc:
+                raise SystemExit("--hevc25 is for a camera set to PAL (XAVC S 4K 25p): on NTSC XAVC HS 4K records HEVC already. Nothing was sent.")
+            if args.size in BEYOND_SIZES and not REC_422[args.size]:
+                raise SystemExit("--hevc25 changes XAVC S 4K 4:2:2 10-bit only, and %s records 4:2:0 8-bit (AVC at 100M): it would do nothing there. Nothing was sent." % args.size)
+            if args.rate100:
+                raise SystemExit("--hevc25 does not go with --rate100 (the 300 Mbps encoder steps carry the HEVC edit-list and size sites it needs). Nothing was sent.")
+            steps = steps[:at + 1] + [HEVC25] + steps[at + 1:]
+            formats = "XAVC S 4K"
+            st = dict(st, formats="XAVC S 4K", pal_formats="XAVC S 4K", notes=st["notes"] + [
+                "HEVC at 25p: XAVC S 4K 25p 4:2:2 10-bit records HEVC (H.265) (140M; also 100M). Do not use XAVC S 4K 24p at 200M or 280M, 4:2:2 at 30p / 50p / 60p, or change",
+                "the file format or the frame rate while it is applied. It ran on a PAL FX2 (stock picture and 5.7K); NOT YET RUN ON AN A7 IV."])
+        else:
+            kind = {"3840x2560": "2560", "5760x3840": "57"}.get(st["size"])
+            if kind is None or args.size:
+                raise SystemExit("--si and --si-hevc go with the 3840x2560 and 5760x3840 states (not with --size). Nothing was sent.")
+            if args.si_hevc and (args.no_meta or args.rate100):
+                raise SystemExit("--si-hevc does not go with --no-meta or --rate100: its MP4 track takes the real size from the encoder step's header sites. Nothing was sent.")
+            add = {("si", "2560"): ENC_SI_2560, ("si", "57"): ENC_SI_57, ("hevc", "2560"): ENC_SIH_2560_P1, ("hevc", "57"): ENC_SIH_57_P1}[("hevc" if args.si_hevc else "si", kind)]
+            steps = steps[:at + 1] + [add] + steps[at + 1:]
+            formats = "XAVC S-I 4K"
+            st = dict(st, formats="XAVC S-I 4K", pal_formats="XAVC S-I 4K", notes=st["notes"] + (
+                ["XAVC S-I 4K is recorded as HEVC (H.265) with I pictures only: every frame a sync sample, Sony's 300 Mbps figure (not the menu's 240M / 250M), a rate-control",
+                 "pulse about every tenth frame. Set File Format XAVC S-I 4K (24p 240M / 25p 250M). A V90 card. The 5.7K one ran on an A7 IV (F1017); NOT YET RUN at 3840x2560."]
+                if args.si_hevc else
+                ["XAVC S-I 4K (All-Intra, AVC 4:2:2 10-bit) is set up as well as XAVC HS 4K and XAVC S 4K. Set File Format XAVC S-I 4K (24p 240M / 25p 250M). A V90 card.",
+                 "The 5.7K step ran on an A7 IV (F1014); NOT YET RUN at 3840x2560."]))
     chosen = [(flag, step) for flag, step in (("--hevc-gop1", ENC_SIH_57_P1), ("--hevc-gop1-intrarc", ENC_SIH_57_P2), ("--hevc-gop1-bits", ENC_SIH_57_P3))
               if getattr(args, flag[2:].replace("-", "_"))]
     if len(chosen) > 1:
@@ -514,12 +672,12 @@ def main():
         tail = [DSQ_MENU]                                                           # after everything: it drives the lines those two set up
     if args.dry_run or args.selftest:
         return offline("--dry-run" if args.dry_run else "--selftest",
-                       for_family(steps + ([NRV_OFF, NRS_OFF] if nr_off else []), "PAL" if args.pal or st.get("pal_only") else "NTSC") + tail,
+                       for_family(steps + ([NRV_OFF, NRS_OFF] if nr_off else []), "PAL" if args.pal or st.get("pal_only") or st.get("pal_size") or args.hevc25 else "NTSC") + tail,
                        one=not args.replug)
 
     say(st["title"])
     say("-" * 78)
-    family = "PAL" if args.pal else "NTSC" if args.ntsc else ask_family()
+    family = "PAL" if args.pal or st.get("pal_size") or args.hevc25 else "NTSC" if args.ntsc else ask_family()
     if nr_off is None:
         nr_off = ask_nr()
     if nr_off:

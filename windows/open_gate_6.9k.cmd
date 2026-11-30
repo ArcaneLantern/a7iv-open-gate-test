@@ -1,0 +1,19 @@
+@echo off
+set "VERSION=2.0"
+title A7 IV open gate 6.9K - kit %VERSION%
+rem 6.9K open gate for the Sony A7 IV (firmware 6.02): 6912x2880 (2.4:1), the whole 3:2 sensor area squeezed vertically (rows reduced 1.6 times), for 1.6x anamorphic lenses; 300 Mbps, no B pictures, file headers 6912x2880, rear screen 3:2, C3 cycle. The 300 Mbps encoder step has not run on a camera (--no-meta: the classic step that recorded, F908).
+rem Writes TEMPORARY settings into the camera's memory. A cold boot (battery out for 10 seconds) returns it to stock.
+rem Asks whether the camera is set to NTSC (24p) or PAL (25p, XAVC S 4K only), and whether to switch the camera's noise reduction off.
+rem Extra options are passed on, e.g.  --ntsc  --pal  --nr-off  --nr-on  --dsq-menu  --si  --si-hevc  --hevc25  --size  --replug  --dry-run  --selftest  --no-cycle  --no-lcd32  --old-lcd  --no-meta  --rate100
+rem Cold boot with the battery out before running, and set Proxy Recording to Off.
+cd /d "%~dp0"
+echo ==== A7 IV open gate 6.9K, kit %VERSION%: open_gate_apply.py 4ce935dc3540, De-Squeeze menu (--dsq-menu) dsqmenu_v7 9039edd9c097 ====
+if not exist ".venv\Scripts\python.exe" (
+  echo Python environment missing: run setup.cmd first.
+  pause
+  exit /b 1
+)
+".venv\Scripts\python.exe" -I -B "tools\camera_tests\CT6_memory_read_check\open_gate_apply.py" --size 6912x2880 %*
+echo.
+echo (A7 IV open gate 6.9K, kit %VERSION%, finished)
+pause

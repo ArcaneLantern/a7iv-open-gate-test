@@ -1,8 +1,8 @@
 {
  "format": 1,
  "kit": "A7 IV",
- "title": "A7 IV open gate (kit 1.7)",
- "version": "1.7",
+ "title": "A7 IV open gate (kit 2.0)",
+ "version": "2.0",
  "subtitle": "Firmware 6.02 · memory only: a cold boot (battery out for 10 seconds) returns the camera to stock",
  "apply": "windows/tools/camera_tests/CT6_memory_read_check/open_gate_apply.py",
  "sessions": "windows/camera_private",
@@ -26,6 +26,54 @@
     "--real57"
    ],
    "text": "5.7K open gate for the Sony A7 IV (firmware 6.02): 5760x3840 at 300 Mbps (use a fast card; --rate100 for the menu's bit rate), no B pictures (no duplicate frames), file headers 5760x3840 (no remux needed; no in-camera playback), rear screen 3:2 with focus frames, C3 de-squeeze cycle 3:2 / 2:1 / 2.25:1 / 2.4:1."
+  },
+  {
+   "name": "6.9K open gate (6912 x 2880, 2.4:1, squeezed vertically)",
+   "args": [
+    "--size",
+    "6912x2880"
+   ],
+   "text": "6.9K open gate for the Sony A7 IV (firmware 6.02): 6912x2880 (2.4:1), the whole 3:2 sensor area squeezed vertically (rows reduced 1.6 times), for 1.6x anamorphic lenses; 300 Mbps, no B pictures, file headers 6912x2880, rear screen 3:2, C3 cycle. The 300 Mbps encoder step has not run on a camera (--no-meta: the classic step that recorded, F908)."
+  },
+  {
+   "name": "Beyond 5.7K, PAL only: 5760 x 4224",
+   "args": [
+    "--size",
+    "5760x4224"
+   ],
+   "text": "Open gate beyond 5.7K for a camera set to PAL (XAVC S 4K 25p): 5760x4224, 300 Mbps, file headers at the real size, rear screen 3:2. The FX2 kit's pull request 18 (each size ran on a PAL FX2, 2026-11-28), ported; NOT YET RUN ON AN A7 IV. Record 140M 4:2:2 10-bit (100M 4:2:0 8-bit also works)."
+  },
+  {
+   "name": "Beyond 5.7K, PAL only: 6144 x 3968",
+   "args": [
+    "--size",
+    "6144x3968"
+   ],
+   "text": "Open gate beyond 5.7K for a camera set to PAL (XAVC S 4K 25p): 6144x3968, 300 Mbps, file headers at the real size, rear screen 3:2. The FX2 kit's pull request 18 (each size ran on a PAL FX2, 2026-11-28), ported; NOT YET RUN ON AN A7 IV. Record 140M 4:2:2 10-bit (100M 4:2:0 8-bit also works)."
+  },
+  {
+   "name": "Beyond 5.7K, PAL only: 6144 x 4096",
+   "args": [
+    "--size",
+    "6144x4096"
+   ],
+   "text": "Open gate beyond 5.7K for a camera set to PAL (XAVC S 4K 25p): 6144x4096, 300 Mbps, file headers at the real size, rear screen 3:2. The FX2 kit's pull request 18 (each size ran on a PAL FX2, 2026-11-28), ported; NOT YET RUN ON AN A7 IV. Record 140M 4:2:2 10-bit (100M 4:2:0 8-bit also works)."
+  },
+  {
+   "name": "Beyond 5.7K, PAL only: 6528 x 4224",
+   "args": [
+    "--size",
+    "6528x4224"
+   ],
+   "text": "Open gate beyond 5.7K for a camera set to PAL (XAVC S 4K 25p): 6528x4224, 300 Mbps, file headers at the real size, rear screen 3:2. The FX2 kit's pull request 18 (each size ran on a PAL FX2, 2026-11-28), ported; NOT YET RUN ON AN A7 IV. Record 100M 4:2:0 8-bit."
+  },
+  {
+   "name": "Beyond 5.7K, PAL only: 6528 x 4288",
+   "args": [
+    "--size",
+    "6528x4288"
+   ],
+   "text": "Open gate beyond 5.7K for a camera set to PAL (XAVC S 4K 25p): 6528x4288, 300 Mbps, file headers at the real size, rear screen 3:2. The FX2 kit's pull request 18 (each size ran on a PAL FX2, 2026-11-28), ported; NOT YET RUN ON AN A7 IV. Record 100M 4:2:0 8-bit."
   }
  ],
  "choices": [
@@ -47,6 +95,34 @@
      "name": "PAL (25p, XAVC S 4K only)",
      "args": [
       "--pal"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Recording format",
+   "default": 0,
+   "options": [
+    {
+     "name": "As the camera's File Format sets it (XAVC HS 4K / XAVC S 4K)",
+     "args": []
+    },
+    {
+     "name": "Also XAVC S-I 4K (All-Intra, AVC; 4K and 5.7K) (--si)",
+     "args": [
+      "--si"
+     ]
+    },
+    {
+     "name": "Also XAVC S-I 4K recorded as HEVC, I pictures only (4K and 5.7K) (--si-hevc)",
+     "args": [
+      "--si-hevc"
+     ]
+    },
+    {
+     "name": "PAL: XAVC S 4K 25p records HEVC (H.265) (--hevc25)",
+     "args": [
+      "--hevc25"
      ]
     }
    ]
@@ -115,6 +191,7 @@
  ],
  "before": [
   "Cold boot the camera (battery out for 10 seconds), then turn it on with the dial on stills.",
+  "Set the camera's File Format and frame rate for the state: XAVC HS 4K or XAVC S 4K (PAL: XAVC S 4K 25p; XAVC S-I 4K for --si / --si-hevc).",
   "USB Connection Mode: Mass Storage. Set Proxy Recording to Off.",
   "Never power the camera off during the apply; afterwards unplug the cable and turn the dial to movie."
  ]

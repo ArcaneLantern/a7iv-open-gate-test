@@ -116,3 +116,18 @@ It is a fork of <a href="https://github.com/ma1co/fwtool.py">ma1co/fwtool.py</a>
 <p><b><a href="https://github.com/leogenot/sony-a7iv-feature-research">leogenot/sony-a7iv-feature-research</a></b><br />
 Documented the exact working service mode routine on the A7iv</p>
 
+## More modes and codecs (kit 2.0, 2026-12-01)
+
+Ported from the FX2 and A7C II kits and from the A7 IV's own private tests. **Everything in this section is built and emulated; none of it has run on an A7 IV except the 5.7K S-I steps** (S-I AVC at 24p, S-I as HEVC at 24p). Each option is also in the desktop window and in the phone app (Size, Recording format).
+
+| What | How | Status |
+|---|---|---|
+| **6.9K, 6912 x 2880 (2.4:1)**: the whole 3:2 sensor area squeezed vertically (rows reduced 1.6 times, every sensor column), for 1.6x anamorphic lenses: square pixels, no de-squeeze in post. With an ordinary lens it looks stretched sideways by 1.6. NTSC or PAL. | `windows/open_gate_6.9k.cmd`, `macos/open_gate_6.9k.command`, or `--size 6912x2880` | The classic encoder step recorded on an A7 IV (2026-11-20, XAVC HS 4K 24p). The default here is a newer encoder step (300 Mbps, no B pictures, MP4 headers 6912x2880), not yet run; `--no-meta` gives the classic one. The rear-screen steps were never run in this state. No in-camera playback. |
+| **Open gate beyond 5.7K, PAL only**: 5760x4224, 6144x3968, 6144x4096 (3:2), 6528x4224, 6528x4288 (28 MP). XAVC S 4K 25p at 300 Mbps. 6144x4096 and up: record 100M 4:2:0 8-bit. | `windows/open_gate_beyond_5.7k_pal.cmd` (5760x4224; add `--size 6528x4288` etc.), or `--size` | Each size ran on a PAL FX2 (2026-11-28, a contributor's work in the FX2 kit). Not yet run on an A7 IV. Do not change the file format or the frame rate while applied. |
+| **XAVC S-I 4K (All-Intra, AVC)** at 3840x2560 or 5760x3840 | `--si` (set File Format to XAVC S-I 4K) | 5.7K ran (24p). 3840x2560 and PAL (25p) not yet. V90 card. |
+| **XAVC S-I 4K recorded as HEVC, I pictures only** (every frame a sync sample) | `--si-hevc` | 5.7K ran (24p): every frame IDR, about 325 Mb/s, with a rate-control pulse about every tenth frame. 3840x2560 and PAL not yet. Not with `--no-meta` or `--rate100`. |
+| **HEVC at 25p, PAL**: XAVC S 4K 25p 4:2:2 10-bit records HEVC (H.265) instead of AVC, by changing two instructions of the camera application's code in memory | `--hevc25` (set XAVC S 4K, 25p, 140M 4:2:2 10-bit) | Ran on a PAL FX2 (stock picture and 5.7K, 2026-11-28). Not yet run on an A7 IV. Do not use XAVC S 4K 24p at 200M or 280M while applied. On NTSC, XAVC HS 4K already records HEVC. |
+
+`--si`, `--si-hevc` and `--hevc25` are one choice (not together). `--hevc25` and `--size` combine; `--si` and `--si-hevc` go with the 4K and 5.7K states. **30p is not set up** (in these states 4K at 30p and above is not covered).
+
+Please report what ran, with the camera_private folders, and the clip's properties (MediaInfo: size, frame rate, codec).

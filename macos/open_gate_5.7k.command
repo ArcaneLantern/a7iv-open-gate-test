@@ -2,9 +2,9 @@
 # 5.7K open gate for the Sony A7 IV (firmware 6.02): 5760x3840 at 300 Mbps (use a fast card; --rate100 for the menu's bit rate), no B pictures (no duplicate frames), file headers 5760x3840 (no remux needed; no in-camera playback), rear screen 3:2 with focus frames, C3 de-squeeze cycle 3:2 / 2:1 / 2.25:1 / 2.4:1.
 # Writes TEMPORARY settings into the camera's memory. A cold boot (battery out for 10 seconds) returns it to stock.
 # Asks whether the camera is set to NTSC (24p) or PAL (25p, XAVC S 4K only), and whether to switch the camera's noise reduction off.
-# Extra options are passed on, e.g.  --ntsc  --pal  --nr-off  --nr-on  --dsq-menu  --replug  --dry-run  --selftest  --no-cycle  --no-lcd32  --old-lcd  --no-meta  --rate100
+# Extra options are passed on, e.g.  --ntsc  --pal  --nr-off  --nr-on  --dsq-menu  --si  --si-hevc  --hevc25  --size  --replug  --dry-run  --selftest  --no-cycle  --no-lcd32  --old-lcd  --no-meta  --rate100
 # Cold boot with the battery out before running, and set Proxy Recording to Off.
-VERSION="1.7"
+VERSION="2.0"
 printf '\033]0;%s\007' "A7 IV open gate 5.7K - kit $VERSION"
 echo "==== A7 IV open gate 5.7K, kit $VERSION ===="
 cd "$(dirname "$0")" || exit 1

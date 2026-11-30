@@ -1,0 +1,19 @@
+@echo off
+set "VERSION=2.0"
+title A7 IV open gate beyond 5.7K PAL - kit %VERSION%
+rem Open gate BEYOND 5.7K for the Sony A7 IV (firmware 6.02), camera set to PAL (XAVC S 4K 25p): 5760x4224 (default here; add --size 6144x3968, --size 6144x4096, --size 6528x4224 or --size 6528x4288 for the others; the last one is the largest that ran on an FX2). 300 Mbps, file headers at the real size. Ran on a PAL FX2, NOT YET RUN ON AN A7 IV.
+rem Writes TEMPORARY settings into the camera's memory. A cold boot (battery out for 10 seconds) returns it to stock.
+rem Asks whether the camera is set to NTSC (24p) or PAL (25p, XAVC S 4K only), and whether to switch the camera's noise reduction off.
+rem Extra options are passed on, e.g.  --ntsc  --pal  --nr-off  --nr-on  --dsq-menu  --si  --si-hevc  --hevc25  --size  --replug  --dry-run  --selftest  --no-cycle  --no-lcd32  --old-lcd  --no-meta  --rate100
+rem Cold boot with the battery out before running, and set Proxy Recording to Off.
+cd /d "%~dp0"
+echo ==== A7 IV open gate beyond 5.7K PAL, kit %VERSION%: open_gate_apply.py 4ce935dc3540, De-Squeeze menu (--dsq-menu) dsqmenu_v7 9039edd9c097 ====
+if not exist ".venv\Scripts\python.exe" (
+  echo Python environment missing: run setup.cmd first.
+  pause
+  exit /b 1
+)
+".venv\Scripts\python.exe" -I -B "tools\camera_tests\CT6_memory_read_check\open_gate_apply.py" --size 5760x4224 %*
+echo.
+echo (A7 IV open gate beyond 5.7K PAL, kit %VERSION%, finished)
+pause
