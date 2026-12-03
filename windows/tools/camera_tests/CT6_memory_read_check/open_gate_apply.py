@@ -26,6 +26,12 @@ All the steps go to the camera in ONE USB connection (one_session.py): no unplug
     --no-ddx-fix     skip the open-gate dead/hot-pixel fix without asking
     --ddx-fix-only     apply only the open-gate dead/hot-pixel fix (standalone or on top of an open-gate state)
     --ddx-fix-putback  put back the open-gate dead/hot-pixel fix (restores commit word first, then zeroes cave)
+    --xml3x2     scoped 3:2 NRT XML sidecar + Long-GOP AVC level fix in libmpr.so (xml3x2_v1, level 37;
+                 dynamically reports live open-gate 4K/5.7K/6.9K/beyond-5.7K dimensions in M01.XML without bogus 16:9,
+                 stock 1080p/720p/16:9 untouched). OFFLINE-EMULATED ONLY — not yet run on an A7 IV
+    --xml3x2-check     read-only check (level 36) for xml3x2_v1 in libmpr.so; zero writes
+    --xml3x2-only      apply only xml3x2_v1 (level 37; standalone or on top of an open-gate state)
+    --xml3x2-putback   put back xml3x2_v1 (level 38; restores hook first, then AVC level and cave)
     --size       6912x2880 (NTSC or PAL), or PAL only 5760x4224 / 6144x3968 / 6144x4096 / 6528x4224 / 6528x4288 (ran on a PAL FX2)
     --si         XAVC S-I 4K (All-Intra) as well (4K or 5.7K)          --si-hevc   XAVC S-I 4K recorded as HEVC, I pictures only
     --hevc25     PAL only: XAVC S 4K 25p 4:2:2 10-bit records HEVC (H.265) (two code words)
@@ -224,6 +230,22 @@ DDX_NOTES = [
     "Open-gate dead/hot-pixel fix (ddxbase_a7iv_v1, Issue #18): redirects open-gate 0x08c0/0x28c0 (NTSC) and 0x0880/0x2880 (PAL)",
     "defect-pixel lookups (rect_h > 3958) to Sony's full-sensor 0x8000 BASE defect list; stock 16:9, S35, and still modes pass through untouched.",
     "OFFLINE-EMULATED ONLY (21/21 Unicorn checks pass) — NOT YET RUN ON PHYSICAL A7 IV HARDWARE (same mechanism hardware-proven on ZV-E1 2.02).",
+]
+# Scoped 3:2 NRT XML sidecar + Long-GOP AVC level fix (xml3x2_v1, contrib/a7iv/xml3x2): RAM-only libmpr.so patch.
+# Writes 84B cave at 0x6e1c0 (.rela.dyn) FIRST, Long-GOP AVC level at 0x222750 SECOND, hook at 0x252fdc LAST (level 37);
+# putback restores hook FIRST, then AVC level and cave (level 38).
+# OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL A7 IV HARDWARE (identical mechanism hardware-proven on ZV-E1 2.02, ArcaneLantern/zve1-open-gate-test#35).
+XML3X2_CHECK = (36, "xml3x2_v1", "9c54cef7c0c3768e600cbfb0d8caf7421254dba72501d3b756187c8340f31bad", "level3638",
+                "read-only check for xml3x2_v1 (7 guards + 8 sites in libmpr.so; zero writes)")
+XML3X2 = (37, "xml3x2_v1", "790b622a8409707e31359661e59ac46a1f5801ef224b298e1380174ddf68e43d", "level3638",
+          "scoped 3:2 XML sidecar (.rela.dyn cave at 0x6e1c0 + hook at 0x252fdc LAST) + Long-GOP AVC level fix (0x222750) in libmpr.so")
+XML3X2_PB = (38, "xml3x2_v1", "7bf862d94a35beea8d57163394dd90242bdd2c5825b10741d2987c04dc7afe01", "level3638",
+             "put back xml3x2_v1 (hook 0x252fdc FIRST, then AVC level and cave in libmpr.so)")
+XML3X2_NOTES = [
+    "Scoped 3:2 XML sidecar + Long-GOP AVC level fix (xml3x2_v1): reads live open-gate (w, h) from g_videoParamComb[0] (0x2d32bc) so",
+    "M01.XML reports the true open-gate size (3840x2560, 5760x3840, 6912x2880, beyond-5.7K) without a bogus aspectRatio='16:9' tag,",
+    "and fixes Long-GOP XAVC S avcC level (0x222750: b.eq -> b.hs -> L5.1/5.2/6.0). Stock 1280x720, 1920x1080, 3840x2160 are 100% untouched.",
+    "OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL A7 IV HARDWARE (identical mechanism hardware-proven on ZV-E1 2.02).",
 ]
 NR_TESTS = ("nr-4k", "nr-5.7k")
 # 2026-12-01 (the owner: "port the additional open gate modes and framerates from the FX2 repo ... add them all as options"): open gate BEYOND 5.7K on a
@@ -497,6 +519,8 @@ def outcome(folder, facts_key):
         return True, "done", sha
     if f.get("nothing_to_do"):
         return True, "already in place, nothing to do", sha
+    if facts_key == "level3638" and f.get("verdict") in ("READY", "APPLIED"):
+        return True, "check " + f["verdict"], sha
     why = "; ".join((f.get("refused") or []) + (f.get("problems") or [])) or "see the lines above"
     return False, ("a step failed and was put back: " if f.get("undone") else "not done: ") + why, sha
 
@@ -733,7 +757,77 @@ def nr_standalone(putback, argv):
     say("Unplug USB. A cold boot (battery out for 10 seconds) also restores stock.")
 
 
+def xml3x2_standalone(mode, argv):
+    """Standalone read-only check (--xml3x2-check), apply (--xml3x2-only), or putback (--xml3x2-putback) of xml3x2_v1.
+    Ignores unrelated open-gate choices from the desktop window; respects --dry-run, --selftest, --replug."""
+    dry = "--dry-run" in argv
+    self_t = "--selftest" in argv
+    replug = "--replug" in argv
+    step = {"check": XML3X2_CHECK, "apply": XML3X2, "putback": XML3X2_PB}[mode]
+    steps = [step]
+    if dry or self_t:
+        return offline("--dry-run" if dry else "--selftest", steps, one=not replug)
+    titles = {
+        "check": "Read-only check for xml3x2_v1 (scoped 3:2 XML sidecar + AVC level) on the Sony A7 IV",
+        "apply": "Scoped 3:2 XML sidecar + Long-GOP AVC level fix (xml3x2_v1) for the Sony A7 IV",
+        "putback": "Put back xml3x2_v1 (scoped 3:2 XML sidecar + AVC level) on the Sony A7 IV",
+    }
+    say(titles[mode])
+    say("-" * 78)
+    say()
+    if mode == "check":
+        say("This is READ-ONLY (zero memory writes): checks all 7 guards and 8 sites in libmpr.so.")
+    else:
+        say("This writes TEMPORARY bytes into libmpr.so RAM (not flash, not settings).")
+        say("Nothing is written to flash. A cold boot (battery out for 10 seconds) returns the camera to stock.")
+    say()
+    for line in XML3X2_NOTES:
+        say("  - " + line)
+    say()
+    check_libraries(steps)
+    shown = input("Type the firmware version the camera shows (Menu > Setup > Version): ").strip()
+    if shown != FIRMWARE:
+        raise SystemExit("This is only for firmware %s. Nothing was sent." % FIRMWARE)
+    if mode != "check" and input("Type YES to write these temporary settings to the camera: ").strip() != "YES":
+        raise SystemExit("Not confirmed. Nothing was sent.")
+    clear = last_result_sha()
+    if not replug:
+        one_session_apply(steps, shown, "ALL", clear)
+    else:
+        for n, (level, design, sha, facts_key, what) in enumerate(steps, 1):
+            try:
+                ready = wait_for_drive(first=(n == 1))
+            except KeyboardInterrupt:
+                ready = False
+            if not ready:
+                say()
+                say("STOPPED before step %d: the camera did not show as a USB drive." % n)
+                say(COLD_BOOT)
+                raise SystemExit(1)
+            ok, text, got = run_step(n, len(steps), level, design, sha, facts_key, what, shown, clear)
+            clear = got or clear
+            if not ok:
+                say()
+                say("STOPPED at step %d: %s." % (n, text))
+                say(COLD_BOOT)
+                raise SystemExit(1)
+            say()
+            say("Step %d: %s." % (n, text))
+    say()
+    say("=" * 78)
+    say({"check": "DONE: xml3x2_v1 read-only check finished.",
+         "apply": "DONE: xml3x2_v1 APPLIED (RAM only).",
+         "putback": "DONE: xml3x2_v1 PUT BACK."}[mode])
+    say("=" * 78)
+    say("Unplug USB. A cold boot (battery out for 10 seconds) also restores stock.")
+
+
 def main():
+    xml_modes = [m for f, m in (("--xml3x2-check", "check"), ("--xml3x2-only", "apply"), ("--xml3x2-putback", "putback")) if f in sys.argv[1:]]
+    if len(xml_modes) > 1:
+        raise SystemExit("--xml3x2-check, --xml3x2-only and --xml3x2-putback do not go together. Nothing was sent.")
+    if xml_modes:
+        return xml3x2_standalone(xml_modes[0], sys.argv[1:])
     if "--ddx-fix-only" in sys.argv[1:] or "--ddx-fix-putback" in sys.argv[1:]:
         if "--ddx-fix-only" in sys.argv[1:] and "--ddx-fix-putback" in sys.argv[1:]:
             raise SystemExit("--ddx-fix-only and --ddx-fix-putback do not go together. Nothing was sent.")
@@ -786,6 +880,11 @@ def main():
     ap.add_argument("--no-ddx-fix", action="store_true", help="skip the open-gate dead/hot-pixel fix without asking")
     ap.add_argument("--ddx-fix-only", action="store_true", help="apply only the open-gate dead/hot-pixel fix (2 atomic steps; standalone or on top of open gate)")
     ap.add_argument("--ddx-fix-putback", action="store_true", help="put back the open-gate dead/hot-pixel fix (commit word first, then zero cave)")
+    ap.add_argument("--xml3x2", action="store_true", help="scoped 3:2 NRT XML sidecar + Long-GOP AVC level fix (xml3x2_v1, level 37 in libmpr.so). "
+                                                          "OFFLINE-EMULATED ONLY — NOT YET RUN ON AN A7 IV")
+    ap.add_argument("--xml3x2-check", action="store_true", help="read-only check for xml3x2_v1 in libmpr.so (level 36; zero writes)")
+    ap.add_argument("--xml3x2-only", action="store_true", help="apply only xml3x2_v1 (standalone or on top of open gate)")
+    ap.add_argument("--xml3x2-putback", action="store_true", help="put back xml3x2_v1 (level 38; restores hook first, then AVC level and cave)")
     ap.add_argument("--replug", action="store_true", help="the old way: each step in its own USB session, with an unplug and replug of the "
                                                           "cable in between. Without it every step goes in ONE USB session (since 2026-11-29)")
     ap.add_argument("--ntsc", action="store_true", help="the camera's NTSC/PAL Selector is on NTSC (24p); without --ntsc or --pal the script asks")
@@ -909,9 +1008,10 @@ def main():
     if args.dry_run or args.selftest:
         nr_extra = nr_steps(*nr_sel) if nr_sel else []
         ddx_extra = [DDX_CAVE, DDX_COMMIT] if ddx_fix else []
+        xml_extra = [XML3X2] if args.xml3x2 else []
         dsq_extra = [DSQ_MENU] if args.dsq_menu else []
         return offline("--dry-run" if args.dry_run else "--selftest",
-                       for_family(steps + nr_extra, "PAL" if args.pal or st.get("pal_only") or st.get("pal_size") or args.hevc25 else "NTSC") + ddx_extra + dsq_extra,
+                       for_family(steps + nr_extra, "PAL" if args.pal or st.get("pal_only") or st.get("pal_size") or args.hevc25 else "NTSC") + ddx_extra + xml_extra + dsq_extra,
                        one=not args.replug)
 
     say(st["title"])
@@ -927,6 +1027,9 @@ def main():
     if ddx_fix:
         tail += [DDX_CAVE, DDX_COMMIT]
         st = dict(st, notes=st["notes"] + DDX_NOTES)
+    if args.xml3x2:
+        tail.append(XML3X2)
+        st = dict(st, notes=st["notes"] + XML3X2_NOTES)
     if args.dsq_menu:
         tail.append(DSQ_MENU)                                                       # after everything: it drives the lines those two set up
     if st.get("ntsc_only") and family != "NTSC":
