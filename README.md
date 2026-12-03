@@ -23,6 +23,7 @@ macos/open_gate_4k.command and macos/open_gate_5.7k.command: the same two, on a 
     <b>NB:</b> This command will strip gyro data as well.</s>
   </li>
   <li>Metadata has been fixed now, remuxing not required</li>
+  <li><b>Service partition did not mount (<code>0x10000004</code>):</b> on cameras where <code>/tmp/jiritsu</code> is not pre-mounted, the first read (<code>DeviceInfo.xml</code>) returns <code>0x10000004</code>. The Windows and macOS scripts now fall back lazily to <code>JIRITSU_MOUNT</code> (<code>0x1001/0x4002</code>, <code>00 00</code>) once, retry the read, and unmount (<code>00 01</code>) when the session ends. Cameras that already have <code>/tmp/jiritsu</code> mounted send no extra packets.</li>
 </ul>
 
 
