@@ -672,6 +672,20 @@ DESIGN_LIBS["dsqmenu_v6"] = {36: ("libJit_level36_dsqmenu_v6.so", "4417d10a680ad
 DESIGN_LIBS["dsqmenu_v7"] = {36: ("libJit_level36_dsqmenu_v7.so", "7963e1ac4afd7972bd2b4ef943241d43a95664bc56315fac4ff5b4c9da20bcc1"),
                              37: ("libJit_level37_dsqmenu_v7.so", "9039edd9c097095c0af505e417f7e3340f523f112f761e35d767a0c94d7f7367"),
                              38: ("libJit_level38_dsqmenu_v7.so", "225d4951555564bfd8a0394882bcdfb59ca02c2654ca7bbd3d98490f19b5f04a")}
+# ddxbase_a7iv_v1 (Issue #18, contrib/a7iv/ddxbase): open-gate dead/hot-pixel fix in cpapp-b.bin RAM.
+# Atomic 2-step build: step 1 writes 39 Thumb-2 cave words into dead-zero .text tail 0xb10f40..0xb10fdc (ddxbase_a7iv_cave_v1);
+# step 2 writes 1 single 4-byte-aligned commit word at 0x7d9ea4 -> b.w 0xb10f40 (ddxbase_a7iv_commit_v1) so open-gate
+# 0x08c0/0x28c0/0x0880/0x2880 (rect_h > 3958) redirects its DDX lookup to Sony's full-sensor 0x8000 BASE list.
+# Putback restores commit (level 17) FIRST, then zeroes cave (level 17).
+# OFFLINE-EMULATED ONLY (21/21 Unicorn checks pass); NOT YET RUN ON PHYSICAL A7 IV HARDWARE (mechanism hardware-proven on ZV-E1 2.02).
+DESIGN_LIBS["ddxbase_a7iv_cave_v1"] = {
+    16: ("libJit_level16_ddxbase_a7iv_cave_v1.so", "1b5f515cf435ff90351c68b5032a13c20549d474ac4eff514395af5dd45e6e45"),
+    17: ("libJit_level17_ddxbase_a7iv_cave_v1.so", "0995b6c83dbebcb3ff4a6b3ec2a8213738b89d1a4e8e5c80b21b667c777dca75"),
+}
+DESIGN_LIBS["ddxbase_a7iv_commit_v1"] = {
+    16: ("libJit_level16_ddxbase_a7iv_commit_v1.so", "f8c422ca08a8d556ba5a3ae4b46a78e52cb57dfede71636afa18927e468cbb62"),
+    17: ("libJit_level17_ddxbase_a7iv_commit_v1.so", "34154d50984f757ecec0520598fd7b54c9920b178e663a91fca141637133cd89"),
+}
 LEVEL = 1
 LIB = HERE / "helper" / LIBS[1][0]
 LIB_SHA256 = LIBS[1][1]

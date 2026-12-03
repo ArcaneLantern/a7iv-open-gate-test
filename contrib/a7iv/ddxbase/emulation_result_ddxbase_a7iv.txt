@@ -1,0 +1,36 @@
+A7 IV (ILCE-7M4) 6.02 ddxbase_a7iv_v1 offline Unicorn emulation results
+Status: OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL A7 IV HARDWARE
+Reference hardware proof: Sony ZV-E1 2.02 (ArcaneLantern/zve1-open-gate-test#34)
+
+=== AArch64 Helper ELF Emulation (7/7 PASS) ===
+[1/7] level 16 cave apply: 39 words written, cave unreachable before commit
+[2/7] level 16 commit apply: 1 single 4-byte-aligned word at 0x7d9ea4
+[3/7] DMA-patched RAM bit-exact + passes live ARM32 Thumb-2 open-gate DDX (4 modes x L/R)
+[4/7] idempotency: re-running level 16 cave + commit writes 0 bytes
+[5/7] level 17 putback (commit FIRST, cave SECOND): bit-exact stock restored
+[6/7] guard & site refusals: 104/104 refused with 0 writes
+[7/7] readback-failure rollbacks: 8/8 restored bit-exact
+
+=== ARM32 Thumb-2 cpapp-b.bin End-to-End Emulation (14/14 PASS) ===
+  PASS: stock 16:9 0x08c0 h=3958 L+R: fast-DMA exact (1 lookup)
+  PASS: stock 16:9 0x0880 h=3958 L+R: fast-DMA exact (1 lookup)
+  PASS: stock 16:9 0x28c0 h=3958 L+R: fast-DMA exact (1 lookup)
+  PASS: stock 16:9 0x2880 h=3958 L+R: fast-DMA exact (1 lookup)
+  PASS: unpatched OG 0x08c0 h=4688: L=3/6 wrong, R=0/6 wrong (bug reproduced)
+  PASS: patched OG 0x08c0 h=4688 L+R normal+flipped: 100% exact
+  PASS: patched OG 0x0880 h=4688 L+R normal+flipped: 100% exact
+  PASS: patched OG 0x28c0 h=4688 L+R normal+flipped: 100% exact
+  PASS: patched OG 0x2880 h=4688 L+R normal+flipped: 100% exact
+  PASS: patched OG factory-only BASE ch=2: exact (4/4 factory pixels)
+  PASS: patched OG missing-BASE fail-safe: graceful fallback OK
+  PASS: stock still 0xa000 h=4688: untouched fast-DMA (1 lookup)
+  PASS: stock crop movie 0x0821: untouched fast-DMA (1 lookup)
+  PASS: DDX globally disabled: untouched (1 lookup, 0 loads)
+
+=== Built Helper Libraries ===
+  libJit_level16_ddxbase_a7iv_cave_v1.so        16904 B  sha256=1b5f515cf435ff90351c68b5032a13c20549d474ac4eff514395af5dd45e6e45
+  libJit_level17_ddxbase_a7iv_cave_v1.so        16920 B  sha256=0995b6c83dbebcb3ff4a6b3ec2a8213738b89d1a4e8e5c80b21b667c777dca75
+  libJit_level16_ddxbase_a7iv_commit_v1.so      16232 B  sha256=f8c422ca08a8d556ba5a3ae4b46a78e52cb57dfede71636afa18927e468cbb62
+  libJit_level17_ddxbase_a7iv_commit_v1.so      16248 B  sha256=34154d50984f757ecec0520598fd7b54c9920b178e663a91fca141637133cd89
+
+Total: 21 checks passed, 0 failed.
