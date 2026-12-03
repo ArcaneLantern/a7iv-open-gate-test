@@ -570,6 +570,12 @@ DESIGN_LIBS["nrsgate_v1"] = {16: ("libJit_level16_nrsgate_v1.so", "95d73dbf5be15
 # Replaces nrsgate_v1 behind open_gate_apply.py --spatial. 1 word, 1 guard. Not run.
 DESIGN_LIBS["nrsoff_v1"] = {16: ("libJit_level16_nrsoff_v1.so", "5ff2dc8e4988f00c9bf52b0d89416535705616c4506d6201a25ff9c4a608e199"),
                             17: ("libJit_level17_nrsoff_v1.so", "16d02878efff93f5a3f81dc36d521f9241e7b92a59318dc617326c5a455d641b")}
+# lim28off_v1 & nrslim28off_v1: high-ISO post-spatial noise/edge limiter S_LIM28_ONOFF (byte 0x1a3918b -> 1, shares 32-bit word 0x1a39188 with CamNrOnOff 0x1a39189).
+# Offline-emulated on cpapp-b.bin 6.02 (FUN_00342ee4 via FUN_00843b68); 1 word, 3 code guards (0x843b8a, 0x843c66, 0x843d4c).
+DESIGN_LIBS["lim28off_v1"] = {16: ("libJit_level16_lim28off_v1.so", "7f8bed7a0f648d491da9ab801935a8e8e92a89d2ffc13491db11d50cd676e8e6"),
+                              17: ("libJit_level17_lim28off_v1.so", "38cd04019fc8a4ccc1fc5d84e103486d2419d42dea626a83ad861a376b118fee")}
+DESIGN_LIBS["nrslim28off_v1"] = {16: ("libJit_level16_nrslim28off_v1.so", "81d91dd220167ba05efa203b35369c2350208a16318dd464d78a7f566de217cc"),
+                                 17: ("libJit_level17_nrslim28off_v1.so", "2effbfa3f7b0991906f47f1e4153b04b18ee8c6b2040248c987c81656f8046bb")}
 # finecurve_v1 (2026-11-27, F1059, modding/TONE12_TEST.md stage 3, build/build_tone_words.py): the S-Log3 tone-curve source table the camera
 # uses in S-Log3 movie mode at ISO 800 (table 31, variant 6, 0xcb4cf0) becomes a window curve, four times steeper over the top of the range:
 # its 129 outputs and its maximum / minimum words. 131 words, 5 guards. Not run.

@@ -1,0 +1,25 @@
+{
+ "design": "lim28off_v1",
+ "sites": [
+  {
+   "ram_address": "0x1a39188",
+   "old": "00000000",
+   "new": "00000001",
+   "note": "bytes 0x1a39188..8b: SHD, CAMNR, YAP, LIM28 flags; S_LIM28_ONOFF (0x1a3918b) 0 to 1. The other three stay 0"
+  }
+ ],
+ "guards": [
+  {"ram_address": "0x843b8a", "hex": "49f28006c0f2a316", "note": "movw r6, #0x9080; movt r6, #0x1a3 (r6 = 0x1a39080 in FUN_00843b68)"},
+  {"ram_address": "0x843c66", "hex": "96f80b0105f26c41", "note": "ldrb.w r0, [r6, #0x10b]; addw r1, r5, #0x46c (S_LIM28_ONOFF load)"},
+  {"ram_address": "0x843d4c", "hex": "96f8091105f6c440", "note": "ldrb.w r1, [r6, #0x109]; addw r0, r5, #0xcc4 (CamNrOnOff load)"}
+ ],
+ "summary": {
+  "sites": 1,
+  "bytes": 4,
+  "stage": "High-ISO post-spatial noise/edge limiter LIM28 (FUN_00342ee4 via FUN_00843b68)",
+  "effect": "When S_LIM28_ONOFF (0x1a3918b) == 1, FUN_00342ee4 clears the LIM28 enable byte (*param_2 = 0) instead of applying ISO-dependent limiter suppression above high gain.",
+  "scope": "every picture the movie/live-view calculation serves until a cold boot",
+  "when": "any time; the calculation reads byte 0x1a3918b each time parameters are computed",
+  "not_known": "offline-emulated on A7 IV 6.02 cpapp-b.bin (FUN_00342ee4 with param_5=0/1); not yet run on physical A7 IV hardware"
+ }
+}

@@ -1,9 +1,9 @@
 #!/bin/bash
 # Sony A7 IV (firmware 6.02): open-gate dead/hot-pixel fix (ddxbase_a7iv_v1, Issue #18).
-# OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL A7 IV HARDWARE (same mechanism hardware-proven on ZV-E1 2.02).
+# OFFLINE-EMULATED ONLY - NOT YET RUN ON PHYSICAL A7 IV HARDWARE (same mechanism hardware-proven on ZV-E1 2.02).
 # Writes TEMPORARY bytes into coprocessor RAM (2 atomic steps: cave at 0xb10f40, then single commit word at 0x7d9ea4).
 # Put back with ddx_fix_putback.command or a 10-second cold boot (battery out).
-VERSION="2.0"
+VERSION="2.1"
 printf '\033]0;%s\007' "A7 IV open-gate dead/hot-pixel fix - kit $VERSION"
 echo "==== A7 IV open-gate dead/hot-pixel fix (ddxbase_a7iv_v1), kit $VERSION ===="
 cd "$(dirname "$0")" || exit 1

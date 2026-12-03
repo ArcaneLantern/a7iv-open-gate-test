@@ -1,5 +1,5 @@
 @echo off
-set "VERSION=2.0"
+set "VERSION=2.1"
 title A7 IV put back dead/hot-pixel fix - kit %VERSION%
 rem Sony A7 IV (firmware 6.02): put back the open-gate dead/hot-pixel fix (ddxbase_a7iv_v1, Issue #18).
 rem Restores the single commit word at 0x7d9ea4 FIRST, then zeroes the cave at 0xb10f40.

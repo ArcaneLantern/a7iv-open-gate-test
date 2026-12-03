@@ -1,8 +1,8 @@
 {
  "format": 1,
  "kit": "A7 IV",
- "title": "A7 IV open gate (kit 2.0)",
- "version": "2.0",
+ "title": "A7 IV open gate (kit 2.1)",
+ "version": "2.1",
  "subtitle": "Firmware 6.02 · memory only: a cold boot (battery out for 10 seconds) returns the camera to stock",
  "apply": "windows/tools/camera_tests/CT6_memory_read_check/open_gate_apply.py",
  "sessions": "windows/camera_private",
@@ -88,6 +88,38 @@
     "--ddx-fix-putback"
    ],
    "text": "Put back the open-gate dead/hot-pixel fix (ddxbase_a7iv_v1): restores the single commit word at 0x7d9ea4 first, then zeroes the cave at 0xb10f40. A cold boot does the same."
+  },
+  {
+   "name": "Noise reduction off only (temporal + spatial)",
+   "args": [
+    "--nr-off-only"
+   ],
+   "text": "Standalone RAM-only switch: turns off temporal 3DNR (nrvoff_v1) and spatial CamNrs (nrsoff_v1). Works standalone or on top of an already-applied open-gate state (reaches stills too). Cold boot or 'Put back noise reduction' restores stock."
+  },
+  {
+   "name": "Put back noise reduction (temporal + spatial)",
+   "args": [
+    "--nr-putback"
+   ],
+   "text": "Put back temporal 3DNR (nrvoff_v1) and spatial CamNrs (nrsoff_v1) to stock 0x00 bytes via level-17 helpers."
+  },
+  {
+   "name": "Noise reduction off + high-ISO limiter (LIM28) only",
+   "args": [
+    "--nr-off-only",
+    "--nr-off",
+    "--lim28-off"
+   ],
+   "text": "Standalone RAM-only switch: turns off temporal 3DNR (nrvoff_v1), spatial CamNrs, AND the high-ISO post-spatial limiter LIM28 (nrslim28off_v1, S_LIM28_ONOFF byte 0x1a3918b). LIM28 is offline-emulated on 6.02 — not yet run on a physical A7 IV."
+  },
+  {
+   "name": "Put back noise reduction + high-ISO limiter (LIM28)",
+   "args": [
+    "--nr-putback",
+    "--nr-off",
+    "--lim28-off"
+   ],
+   "text": "Put back spatial CamNrs + high-ISO limiter LIM28 (nrslim28off_v1) and temporal 3DNR (nrvoff_v1) to stock 0x00 bytes via level-17 helpers."
   }
  ],
  "choices": [
@@ -160,6 +192,31 @@
      "args": [
       "--nr-off"
      ]
+    },
+    {
+     "name": "Off: temporal + spatial + high-ISO limiter LIM28 (two steps; full NR off)",
+     "args": [
+      "--nr-off",
+      "--lim28-off"
+     ]
+    },
+    {
+     "name": "Off: temporal only (3DNR; one step)",
+     "args": [
+      "--nrv-off"
+     ]
+    },
+    {
+     "name": "Off: spatial only (CamNrs; one step)",
+     "args": [
+      "--nrs-off"
+     ]
+    },
+    {
+     "name": "Off: high-ISO limiter only (LIM28; one step; offline-emulated)",
+     "args": [
+      "--lim28-off"
+     ]
     }
    ]
   }
@@ -178,6 +235,9 @@
    "args": [
     "--ddx-fix"
    ],
+   "off": [
+    "--no-ddx-fix"
+   ],
    "default": false,
    "text": "Two atomic RAM-only steps (ddxbase_a7iv_v1, Issue #18): redirects open-gate defect-pixel lookup (NTSC 24p and PAL 25p) to Sony's full-sensor 0x8000 BASE list; stock 16:9, S35, and still modes pass through untouched. OFFLINE-EMULATED ONLY (21/21 Unicorn checks pass) — NOT YET RUN ON AN A7 IV (same mechanism hardware-proven on ZV-E1 2.02)."
   },
@@ -191,6 +251,13 @@
   }
  ],
  "extra": [
+  "--nr-off",
+  "--nr-on",
+  "--nrv-off",
+  "--nrs-off",
+  "--lim28-off",
+  "--ddx-fix",
+  "--no-ddx-fix",
   "--no-cycle",
   "--no-lcd32",
   "--old-lcd",

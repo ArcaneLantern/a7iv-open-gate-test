@@ -13,12 +13,17 @@ It also asks whether to switch the camera's movie noise reduction off (temporal 
 All the steps go to the camera in ONE USB connection (one_session.py): no unplugging between steps.
 
     --ntsc / --pal   answer that question on the command line
-    --nr-off / --nr-on   noise reduction off, or kept, without the question
+    --nr-off / --nr-on   temporal + spatial noise reduction off, or kept, without the question
+    --nrv-off / --nrs-off   temporal 3DNR off alone / spatial CamNrs off alone
+    --lim28-off      high-ISO post-spatial limiter LIM28 off (combines with --nr-off or --nrs-off via nrslim28off_v1)
+    --nr-off-only    apply only the noise reduction switch(es) (standalone; defaults to temporal + spatial)
+    --nr-putback     put back the noise reduction switch(es) (level 17; defaults to temporal + spatial)
     --dsq-menu   one more step: Sony's De-Squeeze Display menu item in movie and stills (MENU > Display Option),
                  with 3:2, 2:1, 2.25:1, 2.39:1, 2.55:1 and 1.33V / 1.5V / 1.6V / 1.7V for a lens turned 90
                  degrees, on a custom key; one setting for both modes
     --ddx-fix    open-gate dead/hot-pixel fix (Issue #18, two atomic steps: cave then commit; redirects open-gate DDX
                  lookup to Sony's full-sensor 0x8000 BASE list). OFFLINE-EMULATED ONLY — not yet run on an A7 IV
+    --no-ddx-fix     skip the open-gate dead/hot-pixel fix without asking
     --ddx-fix-only     apply only the open-gate dead/hot-pixel fix (standalone or on top of an open-gate state)
     --ddx-fix-putback  put back the open-gate dead/hot-pixel fix (restores commit word first, then zeroes cave)
     --size       6912x2880 (NTSC or PAL), or PAL only 5760x4224 / 6144x3968 / 6144x4096 / 6528x4224 / 6528x4288 (ran on a PAL FX2)
@@ -191,6 +196,18 @@ NRV_OFF = (16, "nrvoff_v1", "767a7baffb48446f6cf6e950a3e4376719207fd57f4606d69ab
 # developer switch. Replaces NRS_GATE behind --spatial; NRS_GATE stays pinned but no flag uses it. Not run on a camera.
 NRS_OFF = (16, "nrsoff_v1", "5ff2dc8e4988f00c9bf52b0d89416535705616c4506d6201a25ff9c4a608e199", "level1617",
            "spatial noise reduction off: the firmware's own developer switch CamNrOnOff (byte 0x1a39189), 0 to 1")
+NRV_OFF_PB = (17, "nrvoff_v1", "306a1bd783b51aab75571a422e09cc54b0a724d3123925ffae2adc237252818a", "level1617",
+              "put back temporal noise reduction override (byte 0x143ca55, 1 to 0)")
+NRS_OFF_PB = (17, "nrsoff_v1", "16d02878efff93f5a3f81dc36d521f9241e7b92a59318dc617326c5a455d641b", "level1617",
+              "put back spatial noise reduction developer switch CamNrOnOff (byte 0x1a39189, 1 to 0)")
+LIM28_OFF = (16, "lim28off_v1", "7f8bed7a0f648d491da9ab801935a8e8e92a89d2ffc13491db11d50cd676e8e6", "level1617",
+             "high-ISO noise/edge limiter off: S_LIM28_ONOFF (byte 0x1a3918b), 0 to 1 (offline-emulated)")
+LIM28_OFF_PB = (17, "lim28off_v1", "38cd04019fc8a4ccc1fc5d84e103486d2419d42dea626a83ad861a376b118fee", "level1617",
+                "put back high-ISO limiter switch S_LIM28_ONOFF (byte 0x1a3918b, 1 to 0)")
+NRSLIM28_OFF = (16, "nrslim28off_v1", "81d91dd220167ba05efa203b35369c2350208a16318dd464d78a7f566de217cc", "level1617",
+                "spatial NR + high-ISO limiter off: CamNrOnOff (0x1a39189) + S_LIM28_ONOFF (0x1a3918b) -> 1 (LIM28 offline-emulated)")
+NRSLIM28_OFF_PB = (17, "nrslim28off_v1", "2effbfa3f7b0991906f47f1e4153b04b18ee8c6b2040248c987c81656f8046bb", "level1617",
+                   "put back spatial NR + high-ISO limiter (CamNrOnOff 0x1a39189 and S_LIM28_ONOFF 0x1a3918b, 1 to 0)")
 # Open-gate dead/hot-pixel fix (Issue #18, contrib/a7iv/ddxbase): atomic 2-step RAM-only redirect in cpapp-b.bin.
 # Step 1 writes 39 Thumb-2 cave words into dead-zero .text tail 0xb10f40..0xb10fdc; step 2 commits 1 single 4-byte word at 0x7d9ea4.
 # Putback restores 0x7d9ea4 FIRST, then zeroes the cave. OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL A7 IV HARDWARE
@@ -340,15 +357,63 @@ NR_OFF_NOTES = ["Noise reduction OFF: the camera's own switches for movie noise 
                 "fine detail. The switches also reach photographs taken while it is applied. A cold boot turns noise reduction back on."]
 
 
+def nr_steps(nrv, nrs, lim, putback=False):
+    """Build ordered NR steps. CamNrOnOff (0x1a39189) and S_LIM28_ONOFF (0x1a3918b) share 32-bit word 0x1a39188,
+    so enabling both uses the combined nrslim28off_v1 library instead of stacking nrsoff_v1 + lim28off_v1."""
+    steps = []
+    if nrv:
+        steps.append(NRV_OFF_PB if putback else NRV_OFF)
+    if nrs and lim:
+        steps.append(NRSLIM28_OFF_PB if putback else NRSLIM28_OFF)
+    elif nrs:
+        steps.append(NRS_OFF_PB if putback else NRS_OFF)
+    elif lim:
+        steps.append(LIM28_OFF_PB if putback else LIM28_OFF)
+    return list(reversed(steps)) if putback else steps
+
+
+def nr_notes(nrv, nrs, lim):
+    """Human-readable summary lines describing the chosen NR switch combination."""
+    parts = []
+    if nrv:
+        parts.append("temporal 3DNR (nrvoff_v1)")
+    if nrs:
+        parts.append("spatial CamNrs (nrsoff_v1)")
+    if lim:
+        parts.append("high-ISO limiter LIM28 (S_LIM28_ONOFF)")
+    if not parts:
+        return []
+    lines = ["Noise reduction OFF: " + ", ".join(parts) + "."]
+    if nrv or nrs:
+        lines.append("Expect more and finer grain (most visible at high ISO) and no smoothing of fine detail; reaches stills too. A cold boot restores stock.")
+    if lim:
+        lines.append("High-ISO limiter LIM28 off (0x1a3918b): disables post-spatial high-gain noise/edge limiting (offline-emulated on 6.02; not yet run on physical A7 IV).")
+    return lines
+
+
 def ask_nr():
     say()
-    say("Noise reduction: the camera's movie noise reduction can be switched off (temporal and spatial; more, finer grain).")
-    answer = input("Type OFF to switch it off, or press Enter to keep it: ").strip().upper()
+    say("Noise reduction: movie NR switches can be turned off (temporal 3DNR + spatial CamNrs, and optionally high-ISO limiter LIM28).")
+    answer = input("Type OFF (temporal+spatial), ALL (+LIM28), or press Enter to keep stock: ").strip().upper()
     if answer in ("OFF", "Y", "YES"):
-        return True
+        return (True, True, False)
+    if answer in ("ALL", "FULL"):
+        return (True, True, True)
     if answer in ("", "N", "NO", "ON", "KEEP"):
+        return (False, False, False)
+    raise SystemExit("Neither OFF, ALL nor Enter. Nothing was sent.")
+
+
+def ask_ddx():
+    say()
+    say("Open-gate dead/hot-pixel fix (ddxbase_a7iv_v1, Issue #18): 2 RAM-only steps redirecting open-gate defect")
+    say("pixel lookup to full-sensor 0x8000 BASE. OFFLINE-EMULATED ONLY — not yet run on physical A7 IV hardware.")
+    answer = input("Type FIX to include it, or press Enter to skip: ").strip().upper()
+    if answer in ("FIX", "Y", "YES"):
+        return True
+    if answer in ("", "N", "NO", "SKIP", "OFF"):
         return False
-    raise SystemExit("Neither OFF nor Enter. Nothing was sent.")
+    raise SystemExit("Neither FIX nor Enter. Nothing was sent.")
 
 
 def library(level, design):
@@ -603,11 +668,80 @@ def ddx_fix_standalone(putback, argv):
     say("Unplug USB. A cold boot (battery out for 10 seconds) also restores stock.")
 
 
+def nr_standalone(putback, argv):
+    """Standalone NR apply (--nr-off-only) or level-17 putback (--nr-putback).
+    Respects --nr-off, --nrv-off, --nrs-off, --lim28-off (default: temporal + spatial when none passed).
+    Ignores unrelated open-gate choices from the desktop window; respects --dry-run, --selftest, --replug."""
+    dry = "--dry-run" in argv
+    self_t = "--selftest" in argv
+    replug = "--replug" in argv
+    nrv = ("--nr-off" in argv) or ("--nrv-off" in argv)
+    nrs = ("--nr-off" in argv) or ("--nrs-off" in argv)
+    lim = "--lim28-off" in argv
+    if not (nrv or nrs or lim):
+        nrv, nrs, lim = True, True, False
+    steps = nr_steps(nrv, nrs, lim, putback=putback)
+    if dry or self_t:
+        return offline("--dry-run" if dry else "--selftest", steps, one=not replug)
+    title = ("Put back movie noise reduction switches on the Sony A7 IV" if putback
+             else "Switch off movie noise reduction on the Sony A7 IV")
+    say(title)
+    say("-" * 78)
+    say()
+    say("This writes TEMPORARY bytes into the camera's coprocessor RAM, in %d step(s) (%s)." % (
+        len(steps), "one USB session per step, with a replug in between" if replug else "all in ONE USB session"))
+    say("Nothing is written to flash. A cold boot (battery out for 10 seconds) restores stock.")
+    say()
+    for line in nr_notes(nrv, nrs, lim):
+        say("  - " + line)
+    if putback:
+        say("  - Putback uses level-17 helpers to restore stock 0x00 bytes on the selected switches.")
+    say()
+    check_libraries(steps)
+    shown = input("Type the firmware version the camera shows (Menu > Setup > Version): ").strip()
+    if shown != FIRMWARE:
+        raise SystemExit("This is only for firmware %s. Nothing was sent." % FIRMWARE)
+    if input("Type YES to write these temporary settings to the camera: ").strip() != "YES":
+        raise SystemExit("Not confirmed. Nothing was sent.")
+    clear = last_result_sha()
+    if not replug:
+        one_session_apply(steps, shown, "ALL", clear)
+    else:
+        for n, (level, design, sha, facts_key, what) in enumerate(steps, 1):
+            try:
+                ready = wait_for_drive(first=(n == 1))
+            except KeyboardInterrupt:
+                ready = False
+            if not ready:
+                say()
+                say("STOPPED before step %d: the camera did not show as a USB drive." % n)
+                say(COLD_BOOT)
+                raise SystemExit(1)
+            ok, text, got = run_step(n, len(steps), level, design, sha, facts_key, what, shown, clear)
+            clear = got or clear
+            if not ok:
+                say()
+                say("STOPPED at step %d: %s." % (n, text))
+                say(COLD_BOOT)
+                raise SystemExit(1)
+            say()
+            say("Step %d: %s." % (n, text))
+    say()
+    say("=" * 78)
+    say("DONE: noise reduction switches PUT BACK." if putback else "DONE: noise reduction switches APPLIED (RAM only).")
+    say("=" * 78)
+    say("Unplug USB. A cold boot (battery out for 10 seconds) also restores stock.")
+
+
 def main():
     if "--ddx-fix-only" in sys.argv[1:] or "--ddx-fix-putback" in sys.argv[1:]:
         if "--ddx-fix-only" in sys.argv[1:] and "--ddx-fix-putback" in sys.argv[1:]:
             raise SystemExit("--ddx-fix-only and --ddx-fix-putback do not go together. Nothing was sent.")
         return ddx_fix_standalone("--ddx-fix-putback" in sys.argv[1:], sys.argv[1:])
+    if "--nr-off-only" in sys.argv[1:] or "--nr-putback" in sys.argv[1:]:
+        if "--nr-off-only" in sys.argv[1:] and "--nr-putback" in sys.argv[1:]:
+            raise SystemExit("--nr-off-only and --nr-putback do not go together. Nothing was sent.")
+        return nr_standalone("--nr-putback" in sys.argv[1:], sys.argv[1:])
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.set_defaults(hs_only=False, with_xavc_s=False, test=None, lcd32=False, cycle=False, spatial=False, spatial_only=False)
     ap.add_argument("--real57", action="store_true", help="the real 5760x3840 state (F906): first scaler 5760x3840 (og57n_v1), XAVC HS 4K at 24p, with the rear-screen steps")
@@ -636,7 +770,12 @@ def main():
     ap.add_argument("--no-cycle", action="store_true", help="leave out the C3 anamorphic preview cycle (step 6): C3 keeps its own function in movie mode")
     ap.add_argument("--no-lcd32", action="store_true", help="leave out the rear-screen step: live view squeezed in a 16:9 letterbox, as before 2026-11-19")
     ap.add_argument("--nr-off", action="store_true", help="switch the camera's movie noise reduction off (temporal and spatial): two more steps at "
-                                                          "the end, nrvoff_v1 and nrsoff_v1 (proven on the camera, F1058); without --nr-off or --nr-on the script asks")
+                                                          "the end, nrvoff_v1 and nrsoff_v1 (proven on the camera, F1058); combine with --lim28-off for all three")
+    ap.add_argument("--nrv-off", action="store_true", help="switch temporal 3DNR off alone (nrvoff_v1)")
+    ap.add_argument("--nrs-off", action="store_true", help="switch spatial NR off alone (nrsoff_v1: CamNrOnOff 0x1a39189)")
+    ap.add_argument("--lim28-off", action="store_true", help="switch high-ISO limiter LIM28 off (S_LIM28_ONOFF 0x1a3918b; combines with --nr-off or --nrs-off via nrslim28off_v1)")
+    ap.add_argument("--nr-off-only", action="store_true", help="apply only the noise reduction switch(es) (standalone; defaults to temporal + spatial)")
+    ap.add_argument("--nr-putback", action="store_true", help="put back the noise reduction switch(es) (level 17; defaults to temporal + spatial)")
     ap.add_argument("--nr-on", action="store_true", help="keep the camera's noise reduction (no question)")
     ap.add_argument("--dsq-menu", action="store_true", help="one more step at the end: the De-Squeeze Display menu item (MENU > Display Option, "
                                                             "movie and stills) with 3:2, 2:1, 2.25:1, 2.39:1, 2.55:1, 1.33V, 1.5V, 1.6V, 1.7V and a "
@@ -644,6 +783,7 @@ def main():
     ap.add_argument("--ddx-fix", action="store_true", help="open-gate dead/hot-pixel fix (ddxbase_a7iv_v1, Issue #18): two atomic RAM-only steps "
                                                            "(cave at 0xb10f40, then single commit word at 0x7d9ea4) redirecting open-gate DDX lookup to "
                                                            "Sony's full-sensor 0x8000 BASE list. OFFLINE-EMULATED ONLY — NOT YET RUN ON AN A7 IV")
+    ap.add_argument("--no-ddx-fix", action="store_true", help="skip the open-gate dead/hot-pixel fix without asking")
     ap.add_argument("--ddx-fix-only", action="store_true", help="apply only the open-gate dead/hot-pixel fix (2 atomic steps; standalone or on top of open gate)")
     ap.add_argument("--ddx-fix-putback", action="store_true", help="put back the open-gate dead/hot-pixel fix (commit word first, then zero cave)")
     ap.add_argument("--replug", action="store_true", help="the old way: each step in its own USB session, with an unplug and replug of the "
@@ -751,33 +891,44 @@ def main():
         steps = [x for x in steps if x != NRV_OFF] + [NRV_OFF]                      # last, whatever the rear-screen flags did
     if args.ntsc and args.pal:
         raise SystemExit("--ntsc and --pal do not go together. Nothing was sent.")
-    if args.nr_off and args.nr_on:
-        raise SystemExit("--nr-off and --nr-on do not go together. Nothing was sent.")
-    if (args.nr_off or args.nr_on) and args.test:
-        raise SystemExit("--nr-off and --nr-on go with the 4K and 5.7K states, not with --test (the noise tests have their own steps). Nothing was sent.")
-    nr_off = True if args.nr_off else False if (args.nr_on or args.test) else None       # None: ask in the live run
+    any_nr_off = any((args.nr_off, args.nrv_off, args.nrs_off, args.lim28_off))
+    if any_nr_off and args.nr_on:
+        raise SystemExit("--nr-on does not go with --nr-off / --nrv-off / --nrs-off / --lim28-off. Nothing was sent.")
+    if (any_nr_off or args.nr_on) and args.test:
+        raise SystemExit("Noise-reduction options go with the open-gate states, not with --test (the noise tests have their own steps). Nothing was sent.")
+    if args.ddx_fix and args.no_ddx_fix:
+        raise SystemExit("--ddx-fix and --no-ddx-fix do not go together. Nothing was sent.")
+    nr_sel = ((bool(args.nr_off or args.nrv_off), bool(args.nr_off or args.nrs_off), bool(args.lim28_off)) if any_nr_off
+              else (False, False, False) if (args.nr_on or args.test) else None)
+    ddx_fix = True if args.ddx_fix else False if (args.no_ddx_fix or args.test) else None
     tail = []
-    if args.ddx_fix:
-        tail += [DDX_CAVE, DDX_COMMIT]
-        st = dict(st, notes=st["notes"] + DDX_NOTES)
     if args.dsq_menu:
         if LCD_32 not in steps or CYCLE_V7 not in steps:
             raise SystemExit("--dsq-menu needs the rear-screen steps lcdfill_v2 and lcdcycle_v7 (do not combine it with --no-lcd32, --no-cycle "
                              "or --old-lcd). Nothing was sent.")
-        tail.append(DSQ_MENU)                                                       # after everything: it drives the lines those two set up
     if args.dry_run or args.selftest:
+        nr_extra = nr_steps(*nr_sel) if nr_sel else []
+        ddx_extra = [DDX_CAVE, DDX_COMMIT] if ddx_fix else []
+        dsq_extra = [DSQ_MENU] if args.dsq_menu else []
         return offline("--dry-run" if args.dry_run else "--selftest",
-                       for_family(steps + ([NRV_OFF, NRS_OFF] if nr_off else []), "PAL" if args.pal or st.get("pal_only") or st.get("pal_size") or args.hevc25 else "NTSC") + tail,
+                       for_family(steps + nr_extra, "PAL" if args.pal or st.get("pal_only") or st.get("pal_size") or args.hevc25 else "NTSC") + ddx_extra + dsq_extra,
                        one=not args.replug)
 
     say(st["title"])
     say("-" * 78)
     family = "PAL" if args.pal or st.get("pal_size") or args.hevc25 else "NTSC" if args.ntsc else ask_family()
-    if nr_off is None:
-        nr_off = ask_nr()
-    if nr_off:
-        steps = steps + [NRV_OFF, NRS_OFF]                                          # last: a refusal there leaves the open gate state complete
-        st = dict(st, notes=st["notes"] + NR_OFF_NOTES)
+    if nr_sel is None:
+        nr_sel = ask_nr()
+    if any(nr_sel):
+        steps = steps + nr_steps(*nr_sel)                                          # before tail: a refusal leaves the open gate state complete
+        st = dict(st, notes=st["notes"] + nr_notes(*nr_sel))
+    if ddx_fix is None:
+        ddx_fix = ask_ddx()
+    if ddx_fix:
+        tail += [DDX_CAVE, DDX_COMMIT]
+        st = dict(st, notes=st["notes"] + DDX_NOTES)
+    if args.dsq_menu:
+        tail.append(DSQ_MENU)                                                       # after everything: it drives the lines those two set up
     if st.get("ntsc_only") and family != "NTSC":
         raise SystemExit("This test changes only XAVC HS 4K 24p 100M 4:2:2 10bit, which a camera set to PAL does not offer. Set the "
                          "NTSC/PAL Selector to NTSC for it. Nothing was sent.")

@@ -1,0 +1,25 @@
+{
+ "design": "nrslim28off_v1",
+ "sites": [
+  {
+   "ram_address": "0x1a39188",
+   "old": "00000000",
+   "new": "00010001",
+   "note": "bytes 0x1a39188..8b: SHD, CAMNR (0x1a39189) 0 to 1, YAP 0, LIM28 (0x1a3918b) 0 to 1 in one 32-bit word"
+  }
+ ],
+ "guards": [
+  {"ram_address": "0x843b8a", "hex": "49f28006c0f2a316", "note": "movw r6, #0x9080; movt r6, #0x1a3 (r6 = 0x1a39080 in FUN_00843b68)"},
+  {"ram_address": "0x843c66", "hex": "96f80b0105f26c41", "note": "ldrb.w r0, [r6, #0x10b]; addw r1, r5, #0x46c (S_LIM28_ONOFF load)"},
+  {"ram_address": "0x843d4c", "hex": "96f8091105f6c440", "note": "ldrb.w r1, [r6, #0x109]; addw r0, r5, #0xcc4 (CamNrOnOff load)"}
+ ],
+ "summary": {
+  "sites": 1,
+  "bytes": 4,
+  "stage": "CamNrs spatial NR (byte 0x1a39189) + High-ISO limiter LIM28 (byte 0x1a3918b)",
+  "effect": "Sets both CamNrOnOff (0x1a39189 = 1) and S_LIM28_ONOFF (0x1a3918b = 1) atomically in the shared 32-bit word 0x1a39188, disabling spatial NR and the post-spatial LIM28 high-ISO limiter.",
+  "scope": "every picture the calculation serves until a cold boot (movie, live view, and stills develop path)",
+  "when": "any time; the calculation reads both bytes each time parameters are computed",
+  "not_known": "nrsoff_v1 is camera-proven on A7 IV 6.02; S_LIM28_ONOFF is offline-emulated on A7 IV 6.02 and not yet run on physical A7 IV hardware"
+ }
+}

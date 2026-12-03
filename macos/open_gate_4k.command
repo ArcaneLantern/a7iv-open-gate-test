@@ -1,10 +1,10 @@
 #!/bin/bash
 # 4K open gate for the Sony A7 IV (firmware 6.02): 3840x2560, file headers 3840x2560 (no remux needed), rear screen 3:2 with focus frames, C3 de-squeeze cycle 3:2 / 2:1 / 2.25:1 / 2.4:1.
 # Writes TEMPORARY settings into the camera's memory. A cold boot (battery out for 10 seconds) returns it to stock.
-# Asks whether the camera is set to NTSC (24p) or PAL (25p, XAVC S 4K only), and whether to switch the camera's noise reduction off.
-# Extra options are passed on, e.g.  --ntsc  --pal  --nr-off  --nr-on  --dsq-menu  --si  --si-hevc  --hevc25  --size  --replug  --dry-run  --selftest  --no-cycle  --no-lcd32  --old-lcd  --no-meta
+# Asks whether the camera is set to NTSC (24p) or PAL (25p, XAVC S 4K only), whether to switch noise reduction off (OFF/ALL), and whether to include the dead/hot-pixel fix (FIX).
+# Extra options are passed on, e.g.  --ntsc  --pal  --nr-off  --nr-on  --nrv-off  --nrs-off  --lim28-off  --ddx-fix  --no-ddx-fix  --dsq-menu  --si  --si-hevc  --hevc25  --size  --replug  --dry-run  --selftest  --no-cycle  --no-lcd32  --old-lcd  --no-meta  --rate100
 # Cold boot with the battery out before running, and set Proxy Recording to Off.
-VERSION="2.0"
+VERSION="2.1"
 printf '\033]0;%s\007' "A7 IV open gate 4K - kit $VERSION"
 echo "==== A7 IV open gate 4K, kit $VERSION ===="
 cd "$(dirname "$0")" || exit 1
