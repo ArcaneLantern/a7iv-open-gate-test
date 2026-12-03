@@ -90,6 +90,20 @@
    "text": "Put back the open-gate dead/hot-pixel fix (ddxbase_a7iv_v1): restores the single commit word at 0x7d9ea4 first, then zeroes the cave at 0xb10f40. A cold boot does the same."
   },
   {
+   "name": "Card-speed check off (offline-emulated)",
+   "args": [
+    "--cardspeed-only"
+   ],
+   "text": "OPTIONAL (OFFLINE-EMULATED ONLY, NOT YET RUN ON PHYSICAL A7 IV HARDWARE): turns off the movie card-speed check (cardspeed_a7iv_v1: 2 NOPs in libmpr.so RateCheck::GetMediaTransferRateInh). Port of the hardware-proven ZV-E1 (#32) / FX30 step. Independent of open-gate states. If a card cannot keep up, recording stops and the clip can be lost."
+  },
+  {
+   "name": "Put back the card-speed step",
+   "args": [
+    "--cardspeed-putback"
+   ],
+   "text": "Put the two libmpr.so card-speed instructions back to stock (cardspeed_a7iv_v1 level 20). A cold boot does the same."
+  },
+  {
    "name": "Noise reduction off only (temporal + spatial)",
    "args": [
     "--nr-off-only"

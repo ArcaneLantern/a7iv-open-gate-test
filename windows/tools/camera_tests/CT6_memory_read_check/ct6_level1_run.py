@@ -692,6 +692,13 @@ DESIGN_LIBS["ddxbase_a7iv_commit_v1"] = {
     16: ("libJit_level16_ddxbase_a7iv_commit_v1.so", "f8c422ca08a8d556ba5a3ae4b46a78e52cb57dfede71636afa18927e468cbb62"),
     17: ("libJit_level17_ddxbase_a7iv_commit_v1.so", "34154d50984f757ecec0520598fd7b54c9920b178e663a91fca141637133cd89"),
 }
+# cardspeed_a7iv_v1 (contrib/a7iv/cardspeed): movie card-speed check off (2 NOPs in libmpr.so RateCheck::GetMediaTransferRateInh).
+# OFFLINE-EMULATED ONLY (28/28 Unicorn checks pass); NOT YET RUN ON PHYSICAL A7 IV HARDWARE (hardware-proven on ZV-E1 #32 and FX30).
+DESIGN_LIBS["cardspeed_a7iv_v1"] = {
+    18: ("libJit_level18_cardspeed_a7iv_v1.so", "2c69a3c4a057bd4b75c1cbe45d602736ae94c339eb9c03b2d40e8910e8c18539"),
+    19: ("libJit_level19_cardspeed_a7iv_v1.so", "586fab6efb70c9c04f8a94f340e663b009edfab2161ed1ab4592b053f1c04282"),
+    20: ("libJit_level20_cardspeed_a7iv_v1.so", "f1d47feccb8da6d6dfa8555ecd6a2360046a09527de1b44fdcd3d390861ec29e"),
+}
 LEVEL = 1
 LIB = HERE / "helper" / LIBS[1][0]
 LIB_SHA256 = LIBS[1][1]
