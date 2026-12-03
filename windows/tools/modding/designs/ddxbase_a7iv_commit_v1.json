@@ -1,0 +1,48 @@
+{
+ "design": "ddxbase_a7iv_commit_v1",
+ "build": "a7iv_602",
+ "title": "Open-gate dead/hot-pixel fix step 2 (single atomic commit word at 0x7d9ea4 -> b.w 0xb10f40)",
+ "kind": "ram_words",
+ "status": "offline-emulated only; not yet run on physical A7 IV hardware (same mechanism hardware-proven on ZV-E1 2.02)",
+ "artifact": "cpapp-b.bin, RAM only (load base 0x108000)",
+ "cpapp_sha256": "7b9b137d696e5972d20db7f9119076172ed8e0730805d7f0b4c31b87689e2c2b",
+ "sites": [
+  {
+   "ram_address": "0x7d9ea4",
+   "old": "2b46fff7",
+   "new": "37f34cb8",
+   "note": "COMMIT: mov r3,r5 + bl.hi -> b.w 0xb10f40"
+  }
+ ],
+ "guards": [
+  {
+   "ram_address": "0x7d9e94",
+   "bytes": "0ef8404603f7fefefff775f941465a46",
+   "note": "16-byte stock code guard bracketing 0x7d9ea4"
+  },
+  {
+   "ram_address": "0x7d9ea8",
+   "bytes": "e4fa0fb0bde8000ff0bdf0b503af4df8",
+   "note": "16-byte stock code guard bracketing 0x7d9ea4"
+  }
+ ],
+ "summary": {
+  "sites": 1,
+  "bytes": 4,
+  "commit_address": "0x7d9ea4",
+  "cave_address": "0xb10f40",
+  "trigger_drive_modes": [
+   "0x08c0",
+   "0x28c0",
+   "0x0880",
+   "0x2880"
+  ],
+  "stock_rect_h_threshold": 3958,
+  "open_gate_rect_h": 4688,
+  "base_lookup_mode": "0x8000",
+  "goes_with": [
+   "ddxbase_a7iv_cave_v1"
+  ],
+  "order": "Apply after ddxbase_a7iv_cave_v1; put back BEFORE ddxbase_a7iv_cave_v1."
+ }
+}
