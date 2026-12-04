@@ -26,6 +26,9 @@ All the steps go to the camera in ONE USB connection (one_session.py): no unplug
     --no-ddx-fix     skip the open-gate dead/hot-pixel fix without asking
     --ddx-fix-only     apply only the open-gate dead/hot-pixel fix (standalone or on top of an open-gate state)
     --ddx-fix-putback  put back the open-gate dead/hot-pixel fix (restores commit word first, then zeroes cave)
+    --hbr              higher bitrates 200/300 Mbps for 40 4K Long-GOP profiles (4K open gate only; OFFLINE-EMULATED ONLY)
+    --hbr-only         apply only higher bitrates (standalone or on top of 4K open gate)
+    --hbr-putback      put back higher bitrates to stock (level 20)
     --size       6912x2880 (NTSC or PAL), or PAL only 5760x4224 / 6144x3968 / 6144x4096 / 6528x4224 / 6528x4288 (ran on a PAL FX2)
     --si         XAVC S-I 4K (All-Intra) as well (4K or 5.7K)          --si-hevc   XAVC S-I 4K recorded as HEVC, I pictures only
     --hevc25     PAL only: XAVC S 4K 25p 4:2:2 10-bit records HEVC (H.265) (two code words)
@@ -224,6 +227,17 @@ DDX_NOTES = [
     "Open-gate dead/hot-pixel fix (ddxbase_a7iv_v1, Issue #18): redirects open-gate 0x08c0/0x28c0 (NTSC) and 0x0880/0x2880 (PAL)",
     "defect-pixel lookups (rect_h > 3958) to Sony's full-sensor 0x8000 BASE defect list; stock 16:9, S35, and still modes pass through untouched.",
     "OFFLINE-EMULATED ONLY (21/21 Unicorn checks pass) — NOT YET RUN ON PHYSICAL A7 IV HARDWARE (same mechanism hardware-proven on ZV-E1 2.02).",
+]
+# Higher bitrates 200/300 Mbps for 4K Long-GOP (hbr_a7iv_v1, contrib/a7iv/hbr): 160 av-cam.bin data sites, 0 code sites, 0 libmpr writes.
+# OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL A7 IV HARDWARE (port of hardware-proven ZV-E1 PR #38).
+HBR = (19, "hbr_a7iv_v1", "a48c07444583b30b03426eb59a2d8aa29a486733945e7f8db962d5a37a746295", "level1920",
+       "higher bitrates (200/300 Mbps for 40 4K Long-GOP profiles, 23.98p/25p/29.97p: 160 av-cam.bin data sites, 0 code sites)")
+HBR_PB = (20, "hbr_a7iv_v1", "057d0f62db77d65d51f6dbb17150e3fa6c16162b366b1679524bb358b31a70e2", "level1920",
+          "put back higher bitrates (hbr_a7iv_v1) to stock")
+HBR_NOTES = [
+    "Higher bitrates (hbr_a7iv_v1): raises 40 4K Long-GOP movie profiles (XAVC HS 4K & XAVC S 4K at 23.98p, 25p, 29.97p) to 200 / 300 Mbps.",
+    "Use a fast SD card (V60 / V90) or CFexpress Type A for sustained ~300 Mbps writes. Works standalone or with 3840x2560 open gate; refuses cleanly if 5.7K/6.9K/beyond-5.7K is applied.",
+    "OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL A7 IV HARDWARE (port of hardware-proven ZV-E1 PR #38: 140M -> 299.5 Mbps).",
 ]
 NR_TESTS = ("nr-4k", "nr-5.7k")
 # 2026-12-01 (the owner: "port the additional open gate modes and framerates from the FX2 repo ... add them all as options"): open gate BEYOND 5.7K on a
@@ -733,7 +747,67 @@ def nr_standalone(putback, argv):
     say("Unplug USB. A cold boot (battery out for 10 seconds) also restores stock.")
 
 
+def hbr_standalone(putback, argv):
+    """Standalone apply (--hbr-only) or putback (--hbr-putback) of hbr_a7iv_v1.
+    Ignores unrelated open-gate choices from the desktop window; respects --dry-run, --selftest, --replug."""
+    dry = "--dry-run" in argv
+    self_t = "--selftest" in argv
+    replug = "--replug" in argv
+    steps = [HBR_PB] if putback else [HBR]
+    if dry or self_t:
+        return offline("--dry-run" if dry else "--selftest", steps, one=not replug)
+    title = ("Put back higher bitrates (hbr_a7iv_v1) on the Sony A7 IV" if putback
+             else "Higher bitrates 200/300 Mbps (hbr_a7iv_v1) for the Sony A7 IV")
+    say(title)
+    say("-" * 78)
+    say()
+    say("This writes TEMPORARY data bytes into av-cam.bin RAM (160 data sites, 0 code sites, 0 libmpr.so writes).")
+    say("Nothing is written to flash. A cold boot (battery out for 10 seconds) returns the camera to stock.")
+    say()
+    for line in HBR_NOTES:
+        say("  - " + line)
+    say()
+    check_libraries(steps)
+    shown = input("Type the firmware version the camera shows (Menu > Setup > Version): ").strip()
+    if shown != FIRMWARE:
+        raise SystemExit("This is only for firmware %s. Nothing was sent." % FIRMWARE)
+    if input("Type YES to write these temporary settings to the camera: ").strip() != "YES":
+        raise SystemExit("Not confirmed. Nothing was sent.")
+    clear = last_result_sha()
+    if not replug:
+        one_session_apply(steps, shown, "ALL", clear)
+    else:
+        for n, (level, design, sha, facts_key, what) in enumerate(steps, 1):
+            try:
+                ready = wait_for_drive(first=(n == 1))
+            except KeyboardInterrupt:
+                ready = False
+            if not ready:
+                say()
+                say("STOPPED before step %d: the camera did not show as a USB drive." % n)
+                say(COLD_BOOT)
+                raise SystemExit(1)
+            ok, text, got = run_step(n, len(steps), level, design, sha, facts_key, what, shown, clear)
+            clear = got or clear
+            if not ok:
+                say()
+                say("STOPPED at step %d: %s." % (n, text))
+                say(COLD_BOOT)
+                raise SystemExit(1)
+            say()
+            say("Step %d: %s." % (n, text))
+    say()
+    say("=" * 78)
+    say("DONE: higher bitrates (hbr_a7iv_v1) PUT BACK." if putback else "DONE: higher bitrates (hbr_a7iv_v1) APPLIED (RAM only).")
+    say("=" * 78)
+    say("Unplug USB. A cold boot (battery out for 10 seconds) also restores stock.")
+
+
 def main():
+    if "--hbr-only" in sys.argv[1:] or "--hbr-putback" in sys.argv[1:]:
+        if "--hbr-only" in sys.argv[1:] and "--hbr-putback" in sys.argv[1:]:
+            raise SystemExit("--hbr-only and --hbr-putback do not go together. Nothing was sent.")
+        return hbr_standalone("--hbr-putback" in sys.argv[1:], sys.argv[1:])
     if "--ddx-fix-only" in sys.argv[1:] or "--ddx-fix-putback" in sys.argv[1:]:
         if "--ddx-fix-only" in sys.argv[1:] and "--ddx-fix-putback" in sys.argv[1:]:
             raise SystemExit("--ddx-fix-only and --ddx-fix-putback do not go together. Nothing was sent.")
@@ -786,6 +860,9 @@ def main():
     ap.add_argument("--no-ddx-fix", action="store_true", help="skip the open-gate dead/hot-pixel fix without asking")
     ap.add_argument("--ddx-fix-only", action="store_true", help="apply only the open-gate dead/hot-pixel fix (2 atomic steps; standalone or on top of open gate)")
     ap.add_argument("--ddx-fix-putback", action="store_true", help="put back the open-gate dead/hot-pixel fix (commit word first, then zero cave)")
+    ap.add_argument("--hbr", action="store_true", help="higher bitrates (hbr_a7iv_v1): raise 40 4K Long-GOP profiles (23.98p/25p/29.97p) to 200/300 Mbps (4K open gate only; OFFLINE-EMULATED ONLY — NOT YET RUN ON AN A7 IV)")
+    ap.add_argument("--hbr-only", action="store_true", help="apply only higher bitrates (hbr_a7iv_v1; standalone or on top of 4K open gate)")
+    ap.add_argument("--hbr-putback", action="store_true", help="put back higher bitrates (hbr_a7iv_v1) to stock")
     ap.add_argument("--replug", action="store_true", help="the old way: each step in its own USB session, with an unplug and replug of the "
                                                           "cable in between. Without it every step goes in ONE USB session (since 2026-11-29)")
     ap.add_argument("--ntsc", action="store_true", help="the camera's NTSC/PAL Selector is on NTSC (24p); without --ntsc or --pal the script asks")
@@ -898,6 +975,8 @@ def main():
         raise SystemExit("Noise-reduction options go with the open-gate states, not with --test (the noise tests have their own steps). Nothing was sent.")
     if args.ddx_fix and args.no_ddx_fix:
         raise SystemExit("--ddx-fix and --no-ddx-fix do not go together. Nothing was sent.")
+    if args.hbr and (args.real57 or args.size or args.test):
+        raise SystemExit("--hbr goes with 4K open gate (3840x2560) or standalone --hbr-only (5.7K / 6.9K / beyond-5.7K already raise 100M settings to 300 Mbps). Nothing was sent.")
     nr_sel = ((bool(args.nr_off or args.nrv_off), bool(args.nr_off or args.nrs_off), bool(args.lim28_off)) if any_nr_off
               else (False, False, False) if (args.nr_on or args.test) else None)
     ddx_fix = True if args.ddx_fix else False if (args.no_ddx_fix or args.test) else None
@@ -908,10 +987,11 @@ def main():
                              "or --old-lcd). Nothing was sent.")
     if args.dry_run or args.selftest:
         nr_extra = nr_steps(*nr_sel) if nr_sel else []
+        hbr_extra = [HBR] if args.hbr else []
         ddx_extra = [DDX_CAVE, DDX_COMMIT] if ddx_fix else []
         dsq_extra = [DSQ_MENU] if args.dsq_menu else []
         return offline("--dry-run" if args.dry_run else "--selftest",
-                       for_family(steps + nr_extra, "PAL" if args.pal or st.get("pal_only") or st.get("pal_size") or args.hevc25 else "NTSC") + ddx_extra + dsq_extra,
+                       for_family(steps + nr_extra + hbr_extra, "PAL" if args.pal or st.get("pal_only") or st.get("pal_size") or args.hevc25 else "NTSC") + ddx_extra + dsq_extra,
                        one=not args.replug)
 
     say(st["title"])
@@ -922,6 +1002,9 @@ def main():
     if any(nr_sel):
         steps = steps + nr_steps(*nr_sel)                                          # before tail: a refusal leaves the open gate state complete
         st = dict(st, notes=st["notes"] + nr_notes(*nr_sel))
+    if args.hbr:
+        steps = steps + [HBR]
+        st = dict(st, notes=st["notes"] + HBR_NOTES)
     if ddx_fix is None:
         ddx_fix = ask_ddx()
     if ddx_fix:

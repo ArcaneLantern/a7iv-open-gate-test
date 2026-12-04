@@ -692,6 +692,12 @@ DESIGN_LIBS["ddxbase_a7iv_commit_v1"] = {
     16: ("libJit_level16_ddxbase_a7iv_commit_v1.so", "f8c422ca08a8d556ba5a3ae4b46a78e52cb57dfede71636afa18927e468cbb62"),
     17: ("libJit_level17_ddxbase_a7iv_commit_v1.so", "34154d50984f757ecec0520598fd7b54c9920b178e663a91fca141637133cd89"),
 }
+# Higher bitrates 200/300 Mbps for 4K Long-GOP (hbr_a7iv_v1, contrib/a7iv/hbr): 160 av-cam.bin data sites, 0 code sites, 0 libmpr writes.
+# OFFLINE-EMULATED ONLY (ALL PASS in Unicorn ARM64); NOT YET RUN ON PHYSICAL A7 IV HARDWARE (port of hardware-proven ZV-E1 PR #38).
+DESIGN_LIBS["hbr_a7iv_v1"] = {
+    19: ("libJit_level19_hbr_a7iv_v1.so", "a48c07444583b30b03426eb59a2d8aa29a486733945e7f8db962d5a37a746295"),
+    20: ("libJit_level20_hbr_a7iv_v1.so", "057d0f62db77d65d51f6dbb17150e3fa6c16162b366b1679524bb358b31a70e2"),
+}
 LEVEL = 1
 LIB = HERE / "helper" / LIBS[1][0]
 LIB_SHA256 = LIBS[1][1]
