@@ -19,10 +19,31 @@ import threading
 from pathlib import Path
 
 FROZEN = getattr(sys, "frozen", False)
-if FROZEN and len(sys.argv) > 1 and sys.argv[1] == "--child":          # the packaged app started as its own work process
-    sys.path.insert(0, getattr(sys, "_MEIPASS", ""))
-    import run_child
-    raise SystemExit(run_child.main(sys.argv[2:]))
+if FROZEN and len(sys.argv) > 1:
+    if sys.argv[1] == "--child":                                            # the packaged app started as its own work process
+        sys.path.insert(0, getattr(sys, "_MEIPASS", ""))
+        import run_child
+        raise SystemExit(run_child.main(sys.argv[2:]))
+    # Kit scripts also spawn helper scripts via [sys.executable, "-I", "-B", "<script>.py", ...].
+    _i = 1
+    while _i < len(sys.argv):
+        if sys.argv[_i] in ("-I", "-B", "-u", "-E", "-s", "-S", "-O", "-OO"):
+            _i += 1
+        elif sys.argv[_i] == "-X" and _i + 1 < len(sys.argv):
+            _i += 2
+        else:
+            break
+    if _i < len(sys.argv) and sys.argv[_i].endswith(".py"):
+        import runpy
+        sys.path.insert(0, getattr(sys, "_MEIPASS", ""))
+        for _s in (sys.stdout, sys.stderr):
+            try:
+                _s.reconfigure(encoding="utf-8", errors="replace")
+            except (AttributeError, ValueError):
+                pass
+        sys.argv = sys.argv[_i:]
+        runpy.run_path(sys.argv[0], run_name="__main__")
+        raise SystemExit(0)
 
 import tkinter as tk                                                      # noqa: E402
 from tkinter import messagebox, simpledialog, ttk                         # noqa: E402
