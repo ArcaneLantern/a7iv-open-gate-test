@@ -151,6 +151,27 @@
     "--ibis-roll-lock-putback"
    ],
    "text": "Put back ibisroll_a7iv_v1 (level 17): restores 5 cpapp-b.bin DMA words in reverse order. A cold boot does the same."
+  },
+  {
+   "name": "Battery percentage check (read-only)",
+   "args": [
+    "--battpct-check"
+   ],
+   "text": "READ-ONLY check (level 36) for battpct_a7iv_v1: inspects all 13 guards and 16 sites in appFw.so. Zero writes."
+  },
+  {
+   "name": "Third-party battery percentage (RAM-only)",
+   "args": [
+    "--battpct-only"
+   ],
+   "text": "Standalone RAM-only appFw.so patch (battpct_a7iv_v1, level 37): unlocks battery percentage and skips repeated #0x462 non-InfoLITHIUM caution popups. OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE."
+  },
+  {
+   "name": "Put back battery percentage",
+   "args": [
+    "--battpct-putback"
+   ],
+   "text": "Put back battpct_a7iv_v1 (level 38): restores 16 appFw.so sites in reverse order. A cold boot does the same."
   }
  ],
  "choices": [
@@ -295,6 +316,14 @@
    ],
    "default": false,
    "text": "The old way: each step in its own USB connection, with an unplug and replug of the cable in between. Off: every step in ONE connection (faster, no replugging)."
+  },
+  {
+   "name": "Third-party battery percentage + skip #0x462 caution",
+   "args": [
+    "--batt-pct"
+   ],
+   "default": false,
+   "text": "One RAM-only step in appFw.so (battpct_a7iv_v1, level 37): unlocks battery percentage display and suppresses repeated #0x462 non-InfoLITHIUM caution popups for third-party batteries. OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE."
   }
  ],
  "extra": [
@@ -311,7 +340,8 @@
   "--no-lcd32",
   "--old-lcd",
   "--no-meta",
-  "--rate100"
+  "--rate100",
+  "--batt-pct"
  ],
  "modes": [
   {
