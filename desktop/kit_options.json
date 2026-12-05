@@ -120,6 +120,20 @@
     "--lim28-off"
    ],
    "text": "Put back spatial CamNrs + high-ISO limiter LIM28 (nrslim28off_v1) and temporal 3DNR (nrvoff_v1) to stock 0x00 bytes via level-17 helpers."
+  },
+  {
+   "name": "4-Axis Anamorphic IBIS Roll Lock (RAM-only)",
+   "args": [
+    "--ibis-roll-lock-only"
+   ],
+   "text": "Standalone RAM-only cpapp-b.bin patch (ibisroll_a7iv_v1, level 16): disables Roll IBIS compensation while preserving Pitch, Yaw, X, and Y stabilization. OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE."
+  },
+  {
+   "name": "Put back IBIS Roll Lock",
+   "args": [
+    "--ibis-roll-lock-putback"
+   ],
+   "text": "Put back ibisroll_a7iv_v1 (level 17): restores 5 cpapp-b.bin DMA words in reverse order. A cold boot does the same."
   }
  ],
  "choices": [
@@ -242,6 +256,14 @@
    "text": "Two atomic RAM-only steps (ddxbase_a7iv_v1, Issue #18): redirects open-gate defect-pixel lookup (NTSC 24p and PAL 25p) to Sony's full-sensor 0x8000 BASE list; stock 16:9, S35, and still modes pass through untouched. OFFLINE-EMULATED ONLY (21/21 Unicorn checks pass) — NOT YET RUN ON AN A7 IV (same mechanism hardware-proven on ZV-E1 2.02)."
   },
   {
+   "name": "4-Axis Anamorphic IBIS Roll Lock",
+   "args": [
+    "--ibis-roll-lock"
+   ],
+   "default": false,
+   "text": "One RAM-only step in cpapp-b.bin (ibisroll_a7iv_v1, level 16): disables Roll IBIS while preserving Pitch/Yaw/X/Y for anamorphic desqueeze. OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE."
+  },
+  {
    "name": "Replug between steps",
    "args": [
     "--replug"
@@ -258,6 +280,7 @@
   "--lim28-off",
   "--ddx-fix",
   "--no-ddx-fix",
+  "--ibis-roll-lock",
   "--no-cycle",
   "--no-lcd32",
   "--old-lcd",

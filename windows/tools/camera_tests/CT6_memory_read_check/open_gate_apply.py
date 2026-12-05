@@ -26,6 +26,9 @@ All the steps go to the camera in ONE USB connection (one_session.py): no unplug
     --no-ddx-fix     skip the open-gate dead/hot-pixel fix without asking
     --ddx-fix-only     apply only the open-gate dead/hot-pixel fix (standalone or on top of an open-gate state)
     --ddx-fix-putback  put back the open-gate dead/hot-pixel fix (restores commit word first, then zeroes cave)
+    --ibis-roll-lock          append 4-axis Anamorphic IBIS Roll Lock (ibisroll_a7iv_v1, level 16; OFFLINE-EMULATED ONLY)
+    --ibis-roll-lock-only     apply only ibisroll_a7iv_v1 (level 16; standalone or on top of open-gate state)
+    --ibis-roll-lock-putback  put back ibisroll_a7iv_v1 (level 17; restores 5 cpapp-b.bin DMA words in reverse order)
     --size       6912x2880 (NTSC or PAL), or PAL only 5760x4224 / 6144x3968 / 6144x4096 / 6528x4224 / 6528x4288 (ran on a PAL FX2)
     --si         XAVC S-I 4K (All-Intra) as well (4K or 5.7K)          --si-hevc   XAVC S-I 4K recorded as HEVC, I pictures only
     --hevc25     PAL only: XAVC S 4K 25p 4:2:2 10-bit records HEVC (H.265) (two code words)
@@ -224,6 +227,17 @@ DDX_NOTES = [
     "Open-gate dead/hot-pixel fix (ddxbase_a7iv_v1, Issue #18): redirects open-gate 0x08c0/0x28c0 (NTSC) and 0x0880/0x2880 (PAL)",
     "defect-pixel lookups (rect_h > 3958) to Sony's full-sensor 0x8000 BASE defect list; stock 16:9, S35, and still modes pass through untouched.",
     "OFFLINE-EMULATED ONLY (21/21 Unicorn checks pass) — NOT YET RUN ON PHYSICAL A7 IV HARDWARE (same mechanism hardware-proven on ZV-E1 2.02).",
+]
+# 4-Axis Anamorphic IBIS Roll Lock (contrib/a7iv/ibisroll): 5 DMA words in cpapp-b.bin (Pitch/Yaw/X/Y preserved).
+# OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.
+IBIS_ROLL_LOCK = (16, "ibisroll_a7iv_v1", "09ad869b7951864827c4efc1a72d272836134c0e19bd95f7220834d23f9ab07e", "level1617",
+                  "apply ibisroll_a7iv_v1 (4-Axis Anamorphic IBIS Roll Lock: 5 cpapp-b.bin DMA words; offline-emulated only)")
+IBIS_ROLL_LOCK_PB = (17, "ibisroll_a7iv_v1", "d6e59310e887056958bb327164541fb1a6d2ad7b3423dcf9c9bac5741f10d93b", "level1617",
+                     "put back ibisroll_a7iv_v1 (restore 5 cpapp-b.bin IBIS Roll Lock DMA words in reverse order)")
+IBIS_ROLL_LOCK_NOTES = [
+    "4-Axis Anamorphic IBIS Roll Lock (ibisroll_a7iv_v1): disables Roll IBIS filter & zeroes Roll getters in cpapp-b.bin (Pitch/Yaw/X/Y untouched).",
+    "100% volatile RAM-only; a cold boot restores stock.",
+    "OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.",
 ]
 NR_TESTS = ("nr-4k", "nr-5.7k")
 # 2026-12-01 (the owner: "port the additional open gate modes and framerates from the FX2 repo ... add them all as options"): open gate BEYOND 5.7K on a
@@ -733,7 +747,65 @@ def nr_standalone(putback, argv):
     say("Unplug USB. A cold boot (battery out for 10 seconds) also restores stock.")
 
 
+def ibisroll_standalone(putback, argv):
+    """Standalone apply (--ibis-roll-lock-only) or putback (--ibis-roll-lock-putback) of ibisroll_a7iv_v1."""
+    replug = "--replug" in argv
+    steps = [IBIS_ROLL_LOCK_PB if putback else IBIS_ROLL_LOCK]
+    title = ("Sony A7 IV (firmware %s) — put back IBIS Roll Lock" % FIRMWARE if putback
+             else "Sony A7 IV (firmware %s) — 4-Axis Anamorphic IBIS Roll Lock (offline-emulated)" % FIRMWARE)
+    if "--selftest" in argv:
+        return offline("--selftest", steps, one=not replug)
+    if "--dry-run" in argv:
+        return offline("--dry-run", steps, one=not replug)
+    say(title)
+    say("-" * 78)
+    say()
+    say("This writes TEMPORARY bytes into coprocessor RAM via DMA (not firmware, not settings).")
+    say("A cold boot (battery out for 10 seconds) returns the camera to stock.")
+    say()
+    for line in IBIS_ROLL_LOCK_NOTES:
+        say("  - " + line)
+    say()
+    check_libraries(steps)
+    shown = input("Type the firmware version the camera shows (Menu > Setup > Version): ").strip()
+    if shown != FIRMWARE:
+        raise SystemExit("This is only for firmware %s. Nothing was sent." % FIRMWARE)
+    if input("Type YES to write these temporary settings to the camera: ").strip() != "YES":
+        raise SystemExit("Not confirmed. Nothing was sent.")
+    clear = last_result_sha()
+    if not replug:
+        one_session_apply(steps, shown, "ALL", clear)
+    else:
+        for n, (level, design, sha, facts_key, what) in enumerate(steps, 1):
+            try:
+                ready = wait_for_drive(first=(n == 1))
+            except KeyboardInterrupt:
+                ready = False
+            if not ready:
+                say()
+                say("STOPPED before step %d: the camera did not show as a USB drive." % n)
+                say(COLD_BOOT)
+                raise SystemExit(1)
+            ok, text, got = run_step(n, len(steps), level, design, sha, facts_key, what, shown, clear)
+            if got:
+                clear = got
+            if not ok:
+                say()
+                say("STOPPED at step %d: %s" % (n, text))
+                say(COLD_BOOT)
+                raise SystemExit(1)
+    say()
+    say("=" * 78)
+    say("DONE: IBIS Roll Lock PUT BACK." if putback else "DONE: 4-Axis Anamorphic IBIS Roll Lock APPLIED (RAM only).")
+    say("=" * 78)
+    say("Unplug USB. A cold boot (battery out for 10 seconds) also restores stock.")
+
+
 def main():
+    if "--ibis-roll-lock-only" in sys.argv[1:] or "--ibis-roll-lock-putback" in sys.argv[1:]:
+        if "--ibis-roll-lock-only" in sys.argv[1:] and "--ibis-roll-lock-putback" in sys.argv[1:]:
+            raise SystemExit("--ibis-roll-lock-only and --ibis-roll-lock-putback do not go together. Nothing was sent.")
+        return ibisroll_standalone("--ibis-roll-lock-putback" in sys.argv[1:], sys.argv[1:])
     if "--ddx-fix-only" in sys.argv[1:] or "--ddx-fix-putback" in sys.argv[1:]:
         if "--ddx-fix-only" in sys.argv[1:] and "--ddx-fix-putback" in sys.argv[1:]:
             raise SystemExit("--ddx-fix-only and --ddx-fix-putback do not go together. Nothing was sent.")
@@ -786,6 +858,7 @@ def main():
     ap.add_argument("--no-ddx-fix", action="store_true", help="skip the open-gate dead/hot-pixel fix without asking")
     ap.add_argument("--ddx-fix-only", action="store_true", help="apply only the open-gate dead/hot-pixel fix (2 atomic steps; standalone or on top of open gate)")
     ap.add_argument("--ddx-fix-putback", action="store_true", help="put back the open-gate dead/hot-pixel fix (commit word first, then zero cave)")
+    ap.add_argument("--ibis-roll-lock", action="store_true", help="append 4-axis Anamorphic IBIS Roll Lock (ibisroll_a7iv_v1, level 16; OFFLINE-EMULATED ONLY)")
     ap.add_argument("--replug", action="store_true", help="the old way: each step in its own USB session, with an unplug and replug of the "
                                                           "cable in between. Without it every step goes in ONE USB session (since 2026-11-29)")
     ap.add_argument("--ntsc", action="store_true", help="the camera's NTSC/PAL Selector is on NTSC (24p); without --ntsc or --pal the script asks")
@@ -910,8 +983,9 @@ def main():
         nr_extra = nr_steps(*nr_sel) if nr_sel else []
         ddx_extra = [DDX_CAVE, DDX_COMMIT] if ddx_fix else []
         dsq_extra = [DSQ_MENU] if args.dsq_menu else []
+        ibis_extra = [IBIS_ROLL_LOCK] if args.ibis_roll_lock else []
         return offline("--dry-run" if args.dry_run else "--selftest",
-                       for_family(steps + nr_extra, "PAL" if args.pal or st.get("pal_only") or st.get("pal_size") or args.hevc25 else "NTSC") + ddx_extra + dsq_extra,
+                       for_family(steps + nr_extra, "PAL" if args.pal or st.get("pal_only") or st.get("pal_size") or args.hevc25 else "NTSC") + ddx_extra + dsq_extra + ibis_extra,
                        one=not args.replug)
 
     say(st["title"])
@@ -929,6 +1003,9 @@ def main():
         st = dict(st, notes=st["notes"] + DDX_NOTES)
     if args.dsq_menu:
         tail.append(DSQ_MENU)                                                       # after everything: it drives the lines those two set up
+    if args.ibis_roll_lock:
+        tail.append(IBIS_ROLL_LOCK)
+        st = dict(st, notes=st["notes"] + IBIS_ROLL_LOCK_NOTES)
     if st.get("ntsc_only") and family != "NTSC":
         raise SystemExit("This test changes only XAVC HS 4K 24p 100M 4:2:2 10bit, which a camera set to PAL does not offer. Set the "
                          "NTSC/PAL Selector to NTSC for it. Nothing was sent.")
