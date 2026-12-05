@@ -703,6 +703,13 @@ DESIGN_LIBS["ddxbase_a7iv_commit_v1"] = {
     16: ("libJit_level16_ddxbase_a7iv_commit_v1.so", "f8c422ca08a8d556ba5a3ae4b46a78e52cb57dfede71636afa18927e468cbb62"),
     17: ("libJit_level17_ddxbase_a7iv_commit_v1.so", "34154d50984f757ecec0520598fd7b54c9920b178e663a91fca141637133cd89"),
 }
+# brightmag_a7iv_v1 (contrib/a7iv/brightmag): unlock Focus Magnifier during Bright Monitoring (0x37bb3e0 1 -> 0 in appFw.so).
+# OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.
+DESIGN_LIBS["brightmag_a7iv_v1"] = {
+    36: ("libJit_level36_brightmag_a7iv_v1.so", "cf7b984831fcbec2bbc75050446291cfc748a3cef1544d929763a78b4a570168"),
+    37: ("libJit_level37_brightmag_a7iv_v1.so", "ce47842eac2496a2399973a02e8edaf734d25c04f31d5867fa874d1dc2445bbe"),
+    38: ("libJit_level38_brightmag_a7iv_v1.so", "c674db9ec69800582eee68c1a66f5e0db2994285d687fdd434dbc8aad07c01ce"),
+}
 # ibisroll_a7iv_v1 (contrib/a7iv/ibisroll): 4-Axis Anamorphic IBIS Roll Lock (5 DMA words in cpapp-b.bin).
 # OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.
 DESIGN_LIBS["ibisroll_a7iv_v1"] = {
