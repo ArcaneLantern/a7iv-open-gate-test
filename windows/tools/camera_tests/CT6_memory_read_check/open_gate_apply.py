@@ -32,6 +32,9 @@ All the steps go to the camera in ONE USB connection (one_session.py): no unplug
                  (frame rate, shutter, ISO, white balance, iris, look); ran on an A7 IV: works
     --big6-only      apply only the Big 6 step (standalone or on top of an open-gate state)
     --big6-putback   put back the Big 6 step (HOME leaves the movie custom-key lists)
+    --cardspeed400-check    read-only check (level 18) for cardspeed400_a7iv_v1 in libmpr.so; zero writes
+    --cardspeed400-only     apply tiered <= 400 Mbps V30/V60 cap in libmpr.so (cardspeed400_a7iv_v1, level 19; OFFLINE-EMULATED ONLY)
+    --cardspeed400-putback  put back cardspeed400_a7iv_v1 (level 20; restores 8 data bytes first, then 2 code sites)
     --ibis-roll-lock          append 4-axis Anamorphic IBIS Roll Lock (ibisroll_a7iv_v1, level 16; OFFLINE-EMULATED ONLY)
     --ibis-roll-lock-only     apply only ibisroll_a7iv_v1 (level 16; standalone or on top of open-gate state)
     --ibis-roll-lock-putback  put back ibisroll_a7iv_v1 (level 17; restores 5 cpapp-b.bin DMA words in reverse order)
@@ -250,6 +253,20 @@ DDX_NOTES = [
     "Open-gate dead/hot-pixel fix (ddxbase_a7iv_v1, Issue #18): redirects open-gate 0x08c0/0x28c0 (NTSC) and 0x0880/0x2880 (PAL)",
     "defect-pixel lookups (rect_h > 3958) to Sony's full-sensor 0x8000 BASE defect list; stock 16:9, S35, and still modes pass through untouched.",
     "OFFLINE-EMULATED ONLY (21/21 Unicorn checks pass) — NOT YET RUN ON PHYSICAL A7 IV HARDWARE (same mechanism hardware-proven on ZV-E1 2.02).",
+]
+# Tiered <= 400 Mbps V30/V60 cap (contrib/a7iv/cardspeed400): 2 code sites (0x105c24, 0x105c34) + 8 AVC-I data bytes in libmpr.so.
+# OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.
+CARDSPEED400_CHECK = (18, "cardspeed400_a7iv_v1", "09054cc533452fbb5c31f2059cfafe4dd8693a4fc86d46b1958d2d9dd75f2725", "level18",
+                      "check (read-only) cardspeed400_a7iv_v1: libmpr.so ELF header, code/data guards and all 10 sites; zero writes")
+CARDSPEED400_APPLY = (19, "cardspeed400_a7iv_v1", "ba1238459aeb3cccaab351262425a950d23ddd4fd6fa5de92a04a88fa2bca8a5", "level1920",
+                      "apply cardspeed400_a7iv_v1 (tiered <= 400 Mbps V30/V60 cap: 2 code + 8 data bytes in libmpr.so; offline-emulated only)")
+CARDSPEED400_PUTBACK = (20, "cardspeed400_a7iv_v1", "b72eb13d0461257ed275d42fd25f811b1497c9a12690241e4cc6241d9f4ea020", "level1920",
+                        "put back cardspeed400_a7iv_v1 (restore 8 libmpr.so AVC-I bytes first, then 2 code instructions)")
+CARDSPEED400_NOTES = [
+    "Tiered <= 400 Mbps V30/V60 cap (cardspeed400_a7iv_v1): lowers rateClass 3 to > 120 Mbps UHS-I/II and moves single-card <= 300M AVC-I modes to rateClass 3.",
+    "Leaves >= 500 Mbps modes (XAVC S-I 4K 50p 500M / 60p 600M), dual-slot modes, and missing-mode 0x400 refusals blocked.",
+    "OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE (49/49 Unicorn RateCheck checks pass).",
+    "Risk: if a V30 card cannot sustain 240-300 Mbps, recording will stop and the clip can be lost. Test on non-critical footage.",
 ]
 # 4-Axis Anamorphic IBIS Roll Lock (contrib/a7iv/ibisroll): 5 DMA words in cpapp-b.bin (Pitch/Yaw/X/Y preserved).
 # OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.
@@ -538,6 +555,9 @@ def outcome(folder, facts_key):
         return False, "the camera gave no complete result", sha
     if f.get("undo_incomplete"):
         return False, "A STEP FAILED AND ITS UNDO DID NOT COMPLETE", sha
+    if facts_key == "level18":
+        v = f.get("verdict")
+        return (v in ("READY", "APPLIED"), "verdict: %s" % (v or "UNKNOWN"), sha)
     if f.get("done"):
         return True, "done", sha
     if f.get("nothing_to_do"):
@@ -809,6 +829,69 @@ def nr_standalone(putback, argv):
     say("Unplug USB. A cold boot (battery out for 10 seconds) also restores stock.")
 
 
+def cardspeed400_standalone(mode, argv):
+    """Standalone tiered <= 400 Mbps V30/V60 cap check / apply / put back (cardspeed400_a7iv_v1)."""
+    replug = "--replug" in argv
+    steps = ([CARDSPEED400_CHECK] if mode == "check"
+             else [CARDSPEED400_PUTBACK] if mode == "putback"
+             else [CARDSPEED400_APPLY])
+    title = ("Sony A7 IV (firmware %s) — cardspeed400 check (read-only)" % FIRMWARE if mode == "check"
+             else "Sony A7 IV (firmware %s) — put back cardspeed400" % FIRMWARE if mode == "putback"
+             else "Sony A7 IV (firmware %s) — tiered <= 400 Mbps V30/V60 cap (offline-emulated)" % FIRMWARE)
+    if "--selftest" in argv:
+        return offline("--selftest", steps, one=not replug)
+    if "--dry-run" in argv:
+        return offline("--dry-run", steps, one=not replug)
+    say(title)
+    say("-" * 78)
+    say()
+    if mode == "check":
+        say("This is READ-ONLY (zero memory writes): checks libmpr.so's ELF header, code/data guards and all 10 sites.")
+    else:
+        say("This writes TEMPORARY bytes into libmpr.so in the camera's RAM (not firmware, not settings).")
+        say("A cold boot (battery out for 10 seconds) returns the camera to stock.")
+    say()
+    for line in CARDSPEED400_NOTES:
+        say("  - " + line)
+    say()
+    check_libraries(steps)
+    shown = input("Type the firmware version the camera shows (Menu > Setup > Version): ").strip()
+    if shown != FIRMWARE:
+        raise SystemExit("This is only for firmware %s. Nothing was sent." % FIRMWARE)
+    if mode != "check" and input("Type YES to write these temporary settings to the camera: ").strip() != "YES":
+        raise SystemExit("Not confirmed. Nothing was sent.")
+    clear = last_result_sha()
+    if not replug:
+        one_session_apply(steps, shown, "ALL", clear)
+    else:
+        for n, (level, design, sha, facts_key, what) in enumerate(steps, 1):
+            try:
+                ready = wait_for_drive(first=(n == 1))
+            except KeyboardInterrupt:
+                ready = False
+            if not ready:
+                say()
+                say("STOPPED before step %d: the camera did not show as a USB drive." % n)
+                say(COLD_BOOT)
+                raise SystemExit(1)
+            ok, text, got = run_step(n, len(steps), level, design, sha, facts_key, what, shown, clear)
+            if got:
+                clear = got
+            if not ok:
+                say()
+                say("STOPPED at step %d: %s" % (n, text))
+                say(COLD_BOOT)
+                raise SystemExit(1)
+    say()
+    say("=" * 78)
+    say("DONE: cardspeed400 check complete (read-only)." if mode == "check"
+        else "DONE: cardspeed400 PUT BACK." if mode == "putback"
+        else "DONE: tiered <= 400 Mbps V30/V60 cap APPLIED (RAM only).")
+    say("=" * 78)
+    if mode != "check":
+        say("Unplug USB. A cold boot (battery out for 10 seconds) also restores stock.")
+
+
 def ibisroll_standalone(putback, argv):
     """Standalone apply (--ibis-roll-lock-only) or putback (--ibis-roll-lock-putback) of ibisroll_a7iv_v1."""
     replug = "--replug" in argv
@@ -871,6 +954,12 @@ def main():
         if "--ibis-roll-lock-only" in sys.argv[1:] and "--ibis-roll-lock-putback" in sys.argv[1:]:
             raise SystemExit("--ibis-roll-lock-only and --ibis-roll-lock-putback do not go together. Nothing was sent.")
         return ibisroll_standalone("--ibis-roll-lock-putback" in sys.argv[1:], sys.argv[1:])
+    cs400_flags = [f for f in ("--cardspeed400-check", "--cardspeed400-only", "--cardspeed400-putback") if f in sys.argv[1:]]
+    if cs400_flags:
+        if len(cs400_flags) > 1:
+            raise SystemExit("Use only one of --cardspeed400-check, --cardspeed400-only, --cardspeed400-putback. Nothing was sent.")
+        mode = "check" if cs400_flags[0] == "--cardspeed400-check" else ("putback" if cs400_flags[0] == "--cardspeed400-putback" else "apply")
+        return cardspeed400_standalone(mode, sys.argv[1:])
     if "--ddx-fix-only" in sys.argv[1:] or "--ddx-fix-putback" in sys.argv[1:]:
         if "--ddx-fix-only" in sys.argv[1:] and "--ddx-fix-putback" in sys.argv[1:]:
             raise SystemExit("--ddx-fix-only and --ddx-fix-putback do not go together. Nothing was sent.")
