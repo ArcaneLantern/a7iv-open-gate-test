@@ -151,6 +151,27 @@
     "--ibis-roll-lock-putback"
    ],
    "text": "Put back ibisroll_a7iv_v1 (level 17): restores 5 cpapp-b.bin DMA words in reverse order. A cold boot does the same."
+  },
+  {
+   "name": "Card-speed <= 400 Mbps check (read-only)",
+   "args": [
+    "--cardspeed400-check"
+   ],
+   "text": "READ-ONLY check (level 18) for cardspeed400_a7iv_v1: checks libmpr.so ELF header, code/data guards and all 10 sites. Zero writes."
+  },
+  {
+   "name": "Tiered <= 400 Mbps V30/V60 cap (cardspeed400)",
+   "args": [
+    "--cardspeed400-only"
+   ],
+   "text": "RAM-only libmpr.so mod (cardspeed400_a7iv_v1, level 19): unlocks <= 400 Mbps profiles (XAVC HS/S <= 300M, XAVC S-I HD, XAVC S-I 4K 24/25/30p) on V30/V60 while keeping 500M/600M and dual-slot blocked. OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE."
+  },
+  {
+   "name": "Put back cardspeed400",
+   "args": [
+    "--cardspeed400-putback"
+   ],
+   "text": "Put back cardspeed400_a7iv_v1 (level 20): restores 8 AVC-I table bytes first, then 2 code sites in libmpr.so. A cold boot does the same."
   }
  ],
  "choices": [
