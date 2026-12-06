@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
 """A simulated camera for the self-tests and dry runs. Sends nothing.
 """
 import hashlib

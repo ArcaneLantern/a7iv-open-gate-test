@@ -1,8 +1,11 @@
 {
  "format": 1,
  "kit": "A7 IV",
- "title": "A7 IV open gate (kit 2.2)",
- "version": "2.2",
+ "title": "A7 IV open gate (kit 2.3)",
+ "version": "2.3",
+ "kit_name": "A7 IV open gate test kit",
+ "kit_build": "6c646ec3c117a5174a824716284af453",
+ "contributors": "leogenot (macOS launchers and USB takeover), Maximapple (dead/hot-pixel fix, IBIS Roll Lock), jeromykovatana (JIRITSU mount fallback)",
  "subtitle": "Firmware 6.02 · memory only: a cold boot (battery out for 10 seconds) returns the camera to stock",
  "apply": "windows/tools/camera_tests/CT6_memory_read_check/open_gate_apply.py",
  "sessions": "windows/camera_private",

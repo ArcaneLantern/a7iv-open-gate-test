@@ -1,9 +1,12 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-only. Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
 # The desktop window of this kit: the launchers' applies with buttons and boxes (desktop/README.md). Run setup.command first.
 # Needs a Python with Tk 8.6 (python.org's installer has it).
-VERSION="2.2"
+VERSION="2.3"
 printf '\033]0;%s\007' "A7 IV window - kit $VERSION"
 echo "==== A7 IV window, kit $VERSION ===="
+echo "A7 IV open gate test kit $VERSION (build 6c646ec3c117a5174a824716284af453) - Copyright (C) 2026 Arcane Lantern, https://github.com/ArcaneLantern"
+echo "GPL-3.0-only with additional terms (see NOTICE). No warranty: patching a camera is at your own risk."
 cd "$(dirname "$0")" || exit 1
 PY="$PWD/.venv/bin/python"
 close() { echo; read -r -p "Press Return to close. "; exit "$1"; }

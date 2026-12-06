@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
 """Finding the camera over USB, switching it from Mass Storage to service mode, and the service session.
 """
 import argparse

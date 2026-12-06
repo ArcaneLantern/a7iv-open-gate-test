@@ -1,6 +1,11 @@
 #!/bin/bash
 # Creates macos/.venv with the packages the launchers need (pyusb, pycryptodomex, and libusb-package, which brings
 # libusb itself, so no Homebrew is needed). Needs Python 3.9 or later.
+VERSION="2.3"
+printf '\033]0;%s\007' "A7 IV setup - kit $VERSION"
+echo "==== A7 IV setup, kit $VERSION ===="
+echo "A7 IV open gate test kit $VERSION (build 6c646ec3c117a5174a824716284af453) - Copyright (C) 2026 Arcane Lantern, https://github.com/ArcaneLantern"
+echo "GPL-3.0-only with additional terms (see NOTICE). No warranty: patching a camera is at your own risk."
 cd "$(dirname "$0")" || exit 1
 close() { echo; read -r -p "Press Return to close. "; exit "$1"; }
 if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 9))' 2>/dev/null; then

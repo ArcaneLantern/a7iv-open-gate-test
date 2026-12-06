@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
 """One step of the open-gate apply: send one pinned helper library to the camera in service mode, let it run, fetch its
 result, remove it. Called by open_gate_apply.py; every packet is checked against a fixed list before it is sent.
 """

@@ -1,10 +1,12 @@
 @echo off
-set "VERSION=2.2"
+set "VERSION=2.3"
 title A7 IV put back IBIS Roll Lock - kit %VERSION%
 rem Sony A7 IV (firmware 6.02): put back ibisroll_a7iv_v1.
 rem OFFLINE-EMULATED ONLY - NOT YET RUN ON PHYSICAL HARDWARE.
 cd /d "%~dp0"
 echo ==== A7 IV put back IBIS Roll Lock, kit %VERSION%: ibisroll_a7iv_v1 d6e59310e887 ====
+echo A7 IV open gate test kit %VERSION% (build 6c646ec3c117a5174a824716284af453) - Copyright (C) 2026 Arcane Lantern, https://github.com/ArcaneLantern
+echo GPL-3.0-only with additional terms (see NOTICE). No warranty: patching a camera is at your own risk.
 if not exist ".venv\Scripts\python.exe" (
   echo Python environment missing: run setup.cmd first.
   pause

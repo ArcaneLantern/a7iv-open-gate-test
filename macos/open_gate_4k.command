@@ -4,8 +4,10 @@
 # Asks whether the camera is set to NTSC (24p) or PAL (25p, XAVC S 4K only), whether to switch noise reduction off (OFF/ALL), and whether to include the dead/hot-pixel fix (FIX).
 # Extra options are passed on, e.g.  --ntsc  --pal  --nr-off  --nr-on  --nrv-off  --nrs-off  --lim28-off  --ddx-fix  --no-ddx-fix  --dsq-menu  --big6  --si  --si-hevc  --hevc25  --size  --replug  --dry-run  --selftest  --no-cycle  --no-lcd32  --old-lcd  --no-meta  --rate100
 # Cold boot with the battery out before running, and set Proxy Recording to Off.
-VERSION="2.2"
+VERSION="2.3"
 printf '\033]0;%s\007' "A7 IV open gate 4K - kit $VERSION"
 echo "==== A7 IV open gate 4K, kit $VERSION ===="
+echo "A7 IV open gate test kit $VERSION (build 6c646ec3c117a5174a824716284af453) - Copyright (C) 2026 Arcane Lantern, https://github.com/ArcaneLantern"
+echo "GPL-3.0-only with additional terms (see NOTICE). No warranty: patching a camera is at your own risk."
 cd "$(dirname "$0")" || exit 1
 exec "$PWD/run.sh" "$@"

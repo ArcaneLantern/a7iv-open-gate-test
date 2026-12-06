@@ -93,10 +93,10 @@ macos/open_gate_4k.command and macos/open_gate_5.7k.command: the same two, on a 
 <p>Each launcher shows the kit's version when it starts (kit 1.7), and the app shows its version under the title.</p>
 
 
-<h3>Big 6 Home Screen (optional, kit 2.2, not run on a camera yet)</h3>
+<h3>Big 6 Home Screen (optional, kit 2.2; works on an A7 IV)</h3>
 <p>The FX2's Big 6 Home Screen is complete in the A7 IV's firmware; only its key is missing. One more step makes Sony's HOME function available on the movie custom keys. Then set a key: MENU &gt; Setup &gt; Custom Key (movie), any key other than C3, HOME. In movie, that key opens the Big 6 screen (frame rate, shutter, ISO, white balance, iris, picture look); the same key, or turning the dial to stills, leaves it. Sony shows a caution where it is not allowed (stills, Direct Rec).</p>
-<p>It is three bytes of the camera's custom-key table in memory, and works with every open-gate state or on its own. In the open-gate launchers it is <em>--big6</em>; on its own it is "windows/big6_apply.cmd" or "macos/big6_apply.command" (<em>--big6-only</em>), and "big6_putback" puts it back. In the app and the desktop window it is the "Big 6 Home Screen (test)" box.</p>
-<p>It has been built and checked on a simulated camera, not on a real one. If pressing the key restarts the camera, the step is gone after the restart: set the key back to another function and tell us. If it works, please say what each of the six tiles shows and whether changing a value there sticks.</p>
+<p>It is three bytes of the camera's custom-key table in memory, and works with every open-gate state or on its own. In the open-gate launchers it is <em>--big6</em>; on its own it is "windows/big6_apply.cmd" or "macos/big6_apply.command" (<em>--big6-only</em>), and "big6_putback" puts it back. In the app and the desktop window it is the "Big 6 Home Screen" box.</p>
+<p>It has run on an A7 IV and works: the key opens the Big 6 screen and its tiles work. Like every step of this kit it is in memory only: a cold boot (battery out for 10 seconds) removes it; set the key back to another function first.</p>
 
 
 <h3>Desktop window (Windows and macOS)</h3>
@@ -139,3 +139,17 @@ Ported from the FX2 and A7C II kits and from the A7 IV's own private tests. **Ev
 `--si`, `--si-hevc` and `--hevc25` are one choice (not together). `--hevc25` and `--size` combine; `--si` and `--si-hevc` go with the 4K and 5.7K states. **30p is not set up** (in these states 4K at 30p and above is not covered).
 
 Please report what ran, with the camera_private folders, and the clip's properties (MediaInfo: size, frame rate, codec).
+
+## Licence and credit
+
+Copyright (C) 2026 Arcane Lantern — https://github.com/ArcaneLantern
+
+Licensed under the GNU General Public License, version 3 only (GPL-3.0-only), with additional terms under section 7. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+If you use this work, or anything taken from it (code, designs, patch sites and values, helper libraries, findings), including a port to another camera:
+
+- keep the copyright line and the link above, and the LICENSE and NOTICE files;
+- credit **Arcane Lantern** with a link to https://github.com/ArcaneLantern, in your source, your README and where your program shows its legal notices;
+- mark your changes, and don't present this work, or a work based on it, as your own original work or claim copyright in it.
+
+Contributors keep the copyright in their own contributions (see NOTICE). Not affiliated with Sony. This kit comes with ABSOLUTELY NO WARRANTY; patching a camera is at your own risk.

@@ -1,7 +1,10 @@
 @echo off
-set "VERSION=2.2"
+rem SPDX-License-Identifier: GPL-3.0-only. Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+set "VERSION=2.3"
 title A7 IV window - kit %VERSION%
 echo ==== A7 IV window, kit %VERSION% ====
+echo A7 IV open gate test kit %VERSION% (build 6c646ec3c117a5174a824716284af453) - Copyright (C) 2026 Arcane Lantern, https://github.com/ArcaneLantern
+echo GPL-3.0-only with additional terms (see NOTICE). No warranty: patching a camera is at your own risk.
 rem The desktop window of this kit: the launchers' applies with buttons and boxes (desktop\README.md). Run setup.cmd first.
 cd /d "%~dp0"
 if not exist ".venv\Scripts\pythonw.exe" (

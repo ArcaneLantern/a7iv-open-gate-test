@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
 """Apply an open-gate state to a Sony A7 IV (firmware 6.02) for this power-on: 4K (3840x2560) or, with --real57,
 5.7K (5760x3840), or with --size 6912x2880 (6.9K, 2.4:1: the whole 3:2 sensor squeezed vertically) or, on PAL, one of
 five sizes beyond 5.7K up to 6528x4288, each with the rear screen at 3:2 and the C3 de-squeeze preview cycle (3:2 -> 2:1 -> 2.25:1 -> 2.4:1).
@@ -59,6 +61,11 @@ RUNNER = HERE / "ct6_level1_run.py"
 LISTER = MAP / "camera_tests" / "CT1_usb_first_contact" / "ct1_stage2_service.py"
 PRIVATE = MAP.parent / "camera_private"
 FIRMWARE = "6.02"
+KIT_NAME = "A7 IV open gate test kit"
+KIT_VERSION = "2.3"                              # shown by every launcher; the app's versionName goes with it
+KIT_BUILD = "6c646ec3c117a5174a824716284af453"   # this kit's build id (also in ct1_common.py: every session manifest records it)
+CREDIT = ["%s %s (build %s) - Copyright (C) 2026 Arcane Lantern, https://github.com/ArcaneLantern" % (KIT_NAME, KIT_VERSION, KIT_BUILD),
+          "GPL-3.0-only with additional terms (see NOTICE). No warranty: patching a camera is at your own risk."]
 # level, design, SHA-256 of the pinned library (the runner refuses any other), where the runner puts the outcome, what the step is
 BASE = [
     (13, "dmmwb4688_v1", "938f9baf7d9d77a4163cc3568341614e1023dea1a4c4210bc85975ae437a6009", "level1314", "the raw write buffer made taller"),
@@ -857,6 +864,9 @@ def ibisroll_standalone(putback, argv):
 
 
 def main():
+    for line in CREDIT:                                                     # Appropriate Legal Notices (GPL-3.0 section 0; NOTICE term 1b)
+        say(line)
+    say()
     if "--ibis-roll-lock-only" in sys.argv[1:] or "--ibis-roll-lock-putback" in sys.argv[1:]:
         if "--ibis-roll-lock-only" in sys.argv[1:] and "--ibis-roll-lock-putback" in sys.argv[1:]:
             raise SystemExit("--ibis-roll-lock-only and --ibis-roll-lock-putback do not go together. Nothing was sent.")
