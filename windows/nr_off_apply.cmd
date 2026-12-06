@@ -1,5 +1,5 @@
 @echo off
-set "VERSION=2.1"
+set "VERSION=2.2"
 title A7 IV noise reduction off (temporal + spatial) - kit %VERSION%
 rem Sony A7 IV (firmware 6.02): switch movie temporal 3DNR (nrvoff_v1) and spatial CamNrs (nrsoff_v1) OFF in coprocessor RAM.
 rem Standalone or on top of an already-applied open-gate state (pass --nrv-off, --nrs-off or --lim28-off to pick individual stages).

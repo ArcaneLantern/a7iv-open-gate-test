@@ -26,6 +26,10 @@ All the steps go to the camera in ONE USB connection (one_session.py): no unplug
     --no-ddx-fix     skip the open-gate dead/hot-pixel fix without asking
     --ddx-fix-only     apply only the open-gate dead/hot-pixel fix (standalone or on top of an open-gate state)
     --ddx-fix-putback  put back the open-gate dead/hot-pixel fix (restores commit word first, then zeroes cave)
+    --big6       one more step: Sony's HOME function on the movie custom keys, which opens the Big 6 Home Screen
+                 (frame rate, shutter, ISO, white balance, iris, look); not run on a camera yet
+    --big6-only      apply only the Big 6 step (standalone or on top of an open-gate state)
+    --big6-putback   put back the Big 6 step (HOME leaves the movie custom-key lists)
     --size       6912x2880 (NTSC or PAL), or PAL only 5760x4224 / 6144x3968 / 6144x4096 / 6528x4224 / 6528x4288 (ran on a PAL FX2)
     --si         XAVC S-I 4K (All-Intra) as well (4K or 5.7K)          --si-hevc   XAVC S-I 4K recorded as HEVC, I pictures only
     --hevc25     PAL only: XAVC S 4K 25p 4:2:2 10-bit records HEVC (H.265) (two code words)
@@ -108,6 +112,18 @@ CYCLES = (CYCLE, CYCLE_V5, CYCLE_V7)
 # works on the camera, F1225). Since the same day dsqmenu_v7 (the owner: "allow it to work stills mode as well"): the nine choices in movie
 # AND on stills, one setting for both previews, on a movie or stills custom key. Main-processor memory (im.elf) through /proc/self/mem; it
 # drives the preview lines lcdfill_v2 and lcdcycle_v7 set up, so it goes last and needs both. --dsq-menu.
+# 2026-12-05: Sony's HOME custom-key function on the A7 IV's movie custom keys, so a movie key opens Sony's Big 6 Home Screen (the FX2's;
+# complete in this firmware). Three bytes of the custom-key table in main-processor memory; independent of every other step. --big6.
+# Built and emulated, NOT RUN ON A CAMERA YET.
+BIG6 = (37, "big6_v1", "9a9fb4da235bb91a25652af56f7606af22dc623dc12a78559e5bce7a1f3038cd", "level3638",
+        "Sony's HOME function on the movie custom keys: a key set to HOME opens the Big 6 Home Screen (big6_v1)")
+BIG6_PB = (38, "big6_v1", "7d08857346d214de656b9bb4389ddf09bb158e43121bcb46dac41648ef4491c8", "level3638",
+           "put back Sony's custom-key table: HOME leaves the movie custom-key lists (big6_v1)")
+BIG6_NOTES = ["MENU > Setup > Custom Key (movie): set a key other than C3 to HOME (the C3 de-squeeze cycle keeps C3).",
+              "In movie, that key opens Sony's Big 6 Home Screen: frame rate, shutter, ISO, white balance, iris and the picture look.",
+              "The same key, or the dial on stills, leaves it. Sony shows a caution where it is not allowed (stills, Direct Rec).",
+              "Three bytes of the camera's custom-key table in main-processor memory; independent of every other step.",
+              "Built and emulated, NOT RUN ON A CAMERA YET: say what each tile shows, and whether the key opens it."]
 DSQ_MENU = (37, "dsqmenu_v7", "9039edd9c097095c0af505e417f7e3340f523f112f761e35d767a0c94d7f7367", "level3638",
             "the De-Squeeze Display menu item: 3:2, 2:1, 2.25:1, 2.39:1, 2.55:1, 1.33V, 1.5V, 1.6V, 1.7V in movie and on stills, and a custom "
             "key (dsqmenu_v7)")
@@ -435,6 +451,14 @@ def usb_state():
     """What Windows and libusb show now: 'drive' (Mass Storage, ready), 'service', or 'other'. Listing only; nothing is sent."""
     r = subprocess.run([sys.executable, "-I", "-B", str(LISTER), "--list"], capture_output=True, text=True, encoding="utf8", errors="replace", cwd=str(MAP))
     m = re.search(r"libusb sees: (\d+) Sony mass-storage device\(s\).*?, (\d+) Sony service device\(s\)", r.stdout)
+    if not m and r.returncode != 0:
+        # The lister itself failed (most often: this Python has no pyusb because the script was started directly instead of
+        # through a launcher, which uses windows\.venv). Waiting would never end, so stop and say why.
+        tail = [l for l in (r.stderr or r.stdout).strip().splitlines() if l.strip()][-3:]
+        raise SystemExit("STOP: the USB check could not run with this Python (%s):\n  %s\n"
+                         "Start it through a launcher (.cmd / .command, or the desktop window), or with the kit's own Python:\n"
+                         "  windows\\.venv\\Scripts\\python.exe (run windows\\setup.cmd once if it is missing).\n"
+                         "Nothing was sent." % (sys.executable, "\n  ".join(tail) or "no output"))
     if not m:
         return "other"
     return "drive" if int(m.group(1)) == 1 and int(m.group(2)) == 0 else "service" if int(m.group(2)) else "other"
@@ -668,6 +692,37 @@ def ddx_fix_standalone(putback, argv):
     say("Unplug USB. A cold boot (battery out for 10 seconds) also restores stock.")
 
 
+def big6_standalone(putback, argv):
+    """Standalone apply (--big6-only) or put back (--big6-putback) of big6_v1. Ignores unrelated open-gate choices from the
+    desktop window; respects --dry-run and --selftest. One step, so one USB session either way."""
+    steps = [BIG6_PB] if putback else [BIG6]
+    if "--dry-run" in argv or "--selftest" in argv:
+        return offline("--dry-run" if "--dry-run" in argv else "--selftest", steps, one=True)
+    say("Put back the Big 6 step (big6_v1) on the Sony A7 IV" if putback else "Big 6 Home Screen on a movie custom key (big6_v1) for the Sony A7 IV")
+    say("-" * 78)
+    say()
+    say("This writes TEMPORARY bytes into the camera's main-processor memory, in one step. Nothing is written to flash.")
+    say("A cold boot (battery out for 10 seconds) returns the camera to stock.")
+    say()
+    for line in ([] if putback else BIG6_NOTES):
+        say("  - " + line)
+    if putback:
+        say("  - Before putting back, set the key back to another function: a key left on HOME does nothing afterwards.")
+    say()
+    check_libraries(steps)
+    shown = input("Type the firmware version the camera shows (Menu > Setup > Version): ").strip()
+    if shown != FIRMWARE:
+        raise SystemExit("This is only for firmware %s. Nothing was sent." % FIRMWARE)
+    if input("Type YES to write these temporary settings to the camera: ").strip() != "YES":
+        raise SystemExit("Not confirmed. Nothing was sent.")
+    one_session_apply(steps, shown, "ALL", last_result_sha())
+    say()
+    say("=" * 78)
+    say("DONE: Big 6 step PUT BACK." if putback else "DONE: Big 6 step APPLIED (RAM only).")
+    say("=" * 78)
+    say("Unplug USB. A cold boot (battery out for 10 seconds) also restores stock.")
+
+
 def nr_standalone(putback, argv):
     """Standalone NR apply (--nr-off-only) or level-17 putback (--nr-putback).
     Respects --nr-off, --nrv-off, --nrs-off, --lim28-off (default: temporal + spatial when none passed).
@@ -738,6 +793,10 @@ def main():
         if "--ddx-fix-only" in sys.argv[1:] and "--ddx-fix-putback" in sys.argv[1:]:
             raise SystemExit("--ddx-fix-only and --ddx-fix-putback do not go together. Nothing was sent.")
         return ddx_fix_standalone("--ddx-fix-putback" in sys.argv[1:], sys.argv[1:])
+    if "--big6-only" in sys.argv[1:] or "--big6-putback" in sys.argv[1:]:
+        if "--big6-only" in sys.argv[1:] and "--big6-putback" in sys.argv[1:]:
+            raise SystemExit("--big6-only and --big6-putback do not go together. Nothing was sent.")
+        return big6_standalone("--big6-putback" in sys.argv[1:], sys.argv[1:])
     if "--nr-off-only" in sys.argv[1:] or "--nr-putback" in sys.argv[1:]:
         if "--nr-off-only" in sys.argv[1:] and "--nr-putback" in sys.argv[1:]:
             raise SystemExit("--nr-off-only and --nr-putback do not go together. Nothing was sent.")
@@ -785,7 +844,11 @@ def main():
                                                            "Sony's full-sensor 0x8000 BASE list. OFFLINE-EMULATED ONLY — NOT YET RUN ON AN A7 IV")
     ap.add_argument("--no-ddx-fix", action="store_true", help="skip the open-gate dead/hot-pixel fix without asking")
     ap.add_argument("--ddx-fix-only", action="store_true", help="apply only the open-gate dead/hot-pixel fix (2 atomic steps; standalone or on top of open gate)")
+    ap.add_argument("--big6-only", action="store_true", help="apply only the Big 6 step (standalone or on top of open gate)")
+    ap.add_argument("--big6-putback", action="store_true", help="put back the Big 6 step")
     ap.add_argument("--ddx-fix-putback", action="store_true", help="put back the open-gate dead/hot-pixel fix (commit word first, then zero cave)")
+    ap.add_argument("--big6", action="store_true", help="one more step at the end: Sony's HOME function on the movie custom keys (MENU > Setup > "
+                                                        "Custom Key, movie), which opens the FX2's Big 6 Home Screen (big6_v1; not run on a camera yet)")
     ap.add_argument("--replug", action="store_true", help="the old way: each step in its own USB session, with an unplug and replug of the "
                                                           "cable in between. Without it every step goes in ONE USB session (since 2026-11-29)")
     ap.add_argument("--ntsc", action="store_true", help="the camera's NTSC/PAL Selector is on NTSC (24p); without --ntsc or --pal the script asks")
@@ -909,7 +972,7 @@ def main():
     if args.dry_run or args.selftest:
         nr_extra = nr_steps(*nr_sel) if nr_sel else []
         ddx_extra = [DDX_CAVE, DDX_COMMIT] if ddx_fix else []
-        dsq_extra = [DSQ_MENU] if args.dsq_menu else []
+        dsq_extra = ([DSQ_MENU] if args.dsq_menu else []) + ([BIG6] if args.big6 else [])
         return offline("--dry-run" if args.dry_run else "--selftest",
                        for_family(steps + nr_extra, "PAL" if args.pal or st.get("pal_only") or st.get("pal_size") or args.hevc25 else "NTSC") + ddx_extra + dsq_extra,
                        one=not args.replug)
@@ -929,6 +992,8 @@ def main():
         st = dict(st, notes=st["notes"] + DDX_NOTES)
     if args.dsq_menu:
         tail.append(DSQ_MENU)                                                       # after everything: it drives the lines those two set up
+    if args.big6:
+        tail.append(BIG6)                                                           # last: nothing depends on it
     if st.get("ntsc_only") and family != "NTSC":
         raise SystemExit("This test changes only XAVC HS 4K 24p 100M 4:2:2 10bit, which a camera set to PAL does not offer. Set the "
                          "NTSC/PAL Selector to NTSC for it. Nothing was sent.")
@@ -1036,6 +1101,10 @@ def main():
     if CYCLE_V7 in steps:
         say("     Press C3 to step the rear screen 3:2 -> 2:1 -> 2.25:1 -> 2.4:1 -> 3:2 (say what")
         say("     each press shows). Avoid touching the screen or other buttons while the steps run.")
+    if BIG6 in steps:
+        say("     Big 6 (test, not run on a camera yet):")
+        for line in BIG6_NOTES[:3] + BIG6_NOTES[4:]:
+            say("       " + line)
     if DSQ_MENU in steps:
         say("     MENU > Display Option > De-Squeeze Display (movie or stills): 3:2, 2:1, 2.25:1, 2.39:1, 2.55:1 (1.7x), and 1.33V / 1.5V /")
         say("     1.6V / 1.7V for an anamorphic lens turned 90 degrees (bars left and right). One setting for both: a choice sets the movie")

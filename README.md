@@ -93,6 +93,12 @@ macos/open_gate_4k.command and macos/open_gate_5.7k.command: the same two, on a 
 <p>Each launcher shows the kit's version when it starts (kit 1.7), and the app shows its version under the title.</p>
 
 
+<h3>Big 6 Home Screen (optional, kit 2.2, not run on a camera yet)</h3>
+<p>The FX2's Big 6 Home Screen is complete in the A7 IV's firmware; only its key is missing. One more step makes Sony's HOME function available on the movie custom keys. Then set a key: MENU &gt; Setup &gt; Custom Key (movie), any key other than C3, HOME. In movie, that key opens the Big 6 screen (frame rate, shutter, ISO, white balance, iris, picture look); the same key, or turning the dial to stills, leaves it. Sony shows a caution where it is not allowed (stills, Direct Rec).</p>
+<p>It is three bytes of the camera's custom-key table in memory, and works with every open-gate state or on its own. In the open-gate launchers it is <em>--big6</em>; on its own it is "windows/big6_apply.cmd" or "macos/big6_apply.command" (<em>--big6-only</em>), and "big6_putback" puts it back. In the app and the desktop window it is the "Big 6 Home Screen (test)" box.</p>
+<p>It has been built and checked on a simulated camera, not on a real one. If pressing the key restarts the camera, the step is gone after the restart: set the key back to another function and tell us. If it works, please say what each of the six tiles shows and whether changing a value there sticks.</p>
+
+
 <h3>Desktop window (Windows and macOS)</h3>
 <p>A window with the same two applies and their options as buttons and boxes: "windows/open_gate_window.cmd" or "macos/open_gate_window.command", after the setup script. It runs the same scripts as the launchers, and shows the command line it runs. The firmware version and YES questions come up as dialogs. On a Mac it asks for your password for the apply, as the .command launchers do. See desktop/README.md, which also explains how to build a packaged app.</p>
 

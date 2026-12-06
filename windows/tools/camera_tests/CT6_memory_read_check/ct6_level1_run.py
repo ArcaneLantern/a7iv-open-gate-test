@@ -678,6 +678,15 @@ DESIGN_LIBS["dsqmenu_v6"] = {36: ("libJit_level36_dsqmenu_v6.so", "4417d10a680ad
 DESIGN_LIBS["dsqmenu_v7"] = {36: ("libJit_level36_dsqmenu_v7.so", "7963e1ac4afd7972bd2b4ef943241d43a95664bc56315fac4ff5b4c9da20bcc1"),
                              37: ("libJit_level37_dsqmenu_v7.so", "9039edd9c097095c0af505e417f7e3340f523f112f761e35d767a0c94d7f7367"),
                              38: ("libJit_level38_dsqmenu_v7.so", "225d4951555564bfd8a0394882bcdfb59ca02c2654ca7bbd3d98490f19b5f04a")}
+# big6_v1 (2026-12-05): Sony's HOME custom-key function on the A7 IV's movie custom keys (three key-type bytes of the custom-key table), so
+# a movie key opens Sony's Big 6 Home Screen as on the FX2. Three sites, no code block. The libraries print the design's build id, which
+# must be DESIGN_BUILD's.
+DESIGN_LIBS["big6_v1"] = {36: ("libJit_level36_big6_v1.so", "b0d49c1dfa334db899fa297f0eb201ca9c8c08b9c89c629655a94e59dbb8cd4e"),
+                          37: ("libJit_level37_big6_v1.so", "9a9fb4da235bb91a25652af56f7606af22dc623dc12a78559e5bce7a1f3038cd"),
+                          38: ("libJit_level38_big6_v1.so", "7d08857346d214de656b9bb4389ddf09bb158e43121bcb46dac41648ef4491c8")}
+# The build id each level 36/37/38 library of a design prints after its first line (designs from 2026-12-05 on). A library that ran and printed
+# another id, or none, is not the one this runner pins: its result is reported as a problem.
+DESIGN_BUILD = {"big6_v1": "bcbdef84076e24a286b90a3b19d6a50a"}
 # ddxbase_a7iv_v1 (Issue #18, contrib/a7iv/ddxbase): open-gate dead/hot-pixel fix in cpapp-b.bin RAM.
 # Atomic 2-step build: step 1 writes 39 Thumb-2 cave words into dead-zero .text tail 0xb10f40..0xb10fdc (ddxbase_a7iv_cave_v1);
 # step 2 writes 1 single 4-byte-aligned commit word at 0x7d9ea4 -> b.w 0xb10f40 (ddxbase_a7iv_commit_v1) so open-gate
@@ -1361,6 +1370,7 @@ def check_result(data):
                         rb"(?: label (\d+) id (0x[0-9a-f]+))?)?", part, re.M)
         where = re.search(rb"^(\S+) mapped at (0x[0-9a-f]+)-(0x[0-9a-f]+) (\S+)$", part, re.M)
         verdict = re.search(rb"^== level 36 verdict: (READY|APPLIED|PARTLY APPLIED|NOT READY): ", part, re.M)
+        build = re.search(rb"^build ([0-9a-f]{32})$", part, re.M)
         tally = lambda kind: {w.lower(): sum(1 for e in ents if e[1] == kind and e[4] == w.encode()) for w in (("STOCK", "TARGET", "OTHER") if kind == b"site" else ("SAME", "DIFFERS"))}
         facts["level3638"] = {"verb": head.group(1).decode() if head else None, "design": head.group(2).decode() if head else None,
                               "library": head.group(3).decode() if head else None,
@@ -1385,7 +1395,12 @@ def check_result(data):
                               "not_stock": [b" ".join(e).decode() for e in ents if e[4] in (b"DIFFERS", b"TARGET", b"OTHER")]
                                            + [b" ".join(q).decode() for q in ptrs if not q[2].startswith(b"STOCK")]
                                            + ["label " + b" ".join(q).decode() for q in labels if q[2] != b"FILE"],
-                              "problems": [m.decode().strip() for m in re.findall(rb"^.*!! .*$", part, re.M)]}
+                              "problems": [m.decode().strip() for m in re.findall(rb"^.*!! .*$", part, re.M)],
+                              "build": build.group(1).decode() if build else None}
+        want_build = DESIGN_BUILD.get(facts["level3638"]["design"] or "")
+        if want_build and facts["level3638"]["build"] != want_build:
+            facts["level3638"]["problems"].append("the library reports build %s, not %s: it is not the library this kit pins"
+                                                  % (facts["level3638"]["build"] or "(none)", want_build))
     if LEVEL == 23:
         head = re.search(rb"^== level 23: the codec firmware sites of (\S+), read-only$", data, re.M)
         part = data[head.start():] if head else b""
@@ -2498,7 +2513,8 @@ def main():
                              "for levels 16 and 17: outsz2560_v1, og2560e4_v1, og57cp_v1, og57cp_v2, og57cp_v3, dmmslot8_v1, dmmslot8_v2 or lcdfill_v1; for level 18: ogfile2560_hs_v1, ogfile2560_s_v1, ogfile2560_hs_s_v1, ogfile2560_hs_s_v2, ogfile57_v1, ogfile57r300_v1, ogfile57r300m1_v1, ogfile57r300m1_v2, ogfile57r300m1_v3, ogfile57r300m1_v4, ogfilesi2560_v1, ogfilesi57_v1, ogfilesih57_v1, ogfilesih57p1_v1, ogfilesih57p2_v1, ogfilesih57p3_v1 or ogfilesih2560p1_v1; "
                              "for levels 19 and 20: ogfile2560_hs_v1, ogfile2560_hs_s_v1, ogfile2560_hs_s_v2, ogfile57_v1, ogfile57r300_v1, ogfile57r300m1_v1, ogfile57r300m1_v2, ogfile57r300m1_v3, ogfile57r300m1_v4, "
                              "ogfilesi2560_v1, ogfilesi57_v1, ogfilesih57_v1, ogfilesih57p1_v1, ogfilesih57p2_v1, ogfilesih57p3_v1 or ogfilesih2560p1_v1 (the XAVC S-I 4K step, after the state's own), ogfilesh25_v1 (XAVC S 4K 4:2:2 as HEVC, after the state's own); "
-                             "for levels 36, 37 and 38: dsqmenu_v7 (the De-Squeeze Display menu item, nine choices, in movie and on stills), "
+                             "for levels 36, 37 and 38: big6_v1 (Sony's HOME custom-key function on movie keys: the Big 6 Home Screen), "
+                             "dsqmenu_v7 (the De-Squeeze Display menu item, nine choices, in movie and on stills), "
                              "dsqmenu_v6 (nine choices, movie only: v5 plus 2.55:1 and 1.7V for a 1.7x lens), "
                              "dsqmenu_v5 (seven choices incl. turned-lens pillarbox, labels, a movie custom key; v4 with shorter labels), dsqmenu_v4, dsqmenu_v3, or the earlier dsqmenu_v2 / dsqlabel_v1")
     parser.add_argument("--firmware-shown")

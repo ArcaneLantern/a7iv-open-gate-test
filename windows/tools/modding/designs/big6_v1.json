@@ -1,0 +1,40 @@
+{
+ "design": "big6_v1",
+ "build": "bcbdef84076e24a286b90a3b19d6a50a",
+ "summary": "Sony's HOME custom-key function on the A7 IV's movie custom keys (three key-type bytes of column 19); a key set to HOME opens Sony's Big 6 Home Screen (screen 6). Movie only; Sony's own rules keep it off on stills and in Direct Rec.",
+ "patches": [
+  {
+   "binary": "appFw.so",
+   "kind": "M-ckey-col",
+   "file_off": "0x3f92f7c",
+   "va": "0x3f92f7c",
+   "old": "00",
+   "new": "01",
+   "segment": "R-X (first PT_LOAD), VA = file offset",
+   "code": false,
+   "note": "HOME (custom-key item 0x3f92e68, data index 1418), product column 19, key type 0xe (movie)"
+  },
+  {
+   "binary": "appFw.so",
+   "kind": "M-ckey-col",
+   "file_off": "0x3f92f7d",
+   "va": "0x3f92f7d",
+   "old": "00",
+   "new": "01",
+   "segment": "R-X (first PT_LOAD), VA = file offset",
+   "code": false,
+   "note": "HOME (custom-key item 0x3f92e68, data index 1418), product column 19, key type 0xf (movie)"
+  },
+  {
+   "binary": "appFw.so",
+   "kind": "M-ckey-col",
+   "file_off": "0x3f92f81",
+   "va": "0x3f92f81",
+   "old": "00",
+   "new": "01",
+   "segment": "R-X (first PT_LOAD), VA = file offset",
+   "code": false,
+   "note": "HOME (custom-key item 0x3f92e68, data index 1418), product column 19, key type 0x13 (movie)"
+  }
+ ]
+}

@@ -1,5 +1,5 @@
 @echo off
-set "VERSION=2.1"
+set "VERSION=2.2"
 title A7 IV open-gate dead/hot-pixel fix - kit %VERSION%
 rem Sony A7 IV (firmware 6.02): open-gate dead/hot-pixel fix (ddxbase_a7iv_v1, Issue #18).
 rem OFFLINE-EMULATED ONLY - NOT YET RUN ON PHYSICAL A7 IV HARDWARE (same mechanism hardware-proven on ZV-E1 2.02).
