@@ -703,6 +703,13 @@ DESIGN_LIBS["ddxbase_a7iv_commit_v1"] = {
     16: ("libJit_level16_ddxbase_a7iv_commit_v1.so", "f8c422ca08a8d556ba5a3ae4b46a78e52cb57dfede71636afa18927e468cbb62"),
     17: ("libJit_level17_ddxbase_a7iv_commit_v1.so", "34154d50984f757ecec0520598fd7b54c9920b178e663a91fca141637133cd89"),
 }
+# battpct_a7iv_v1 (contrib/a7iv/battpct): third-party battery percentage + skip #0x462 caution popup (16 sites in appFw.so).
+# OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.
+DESIGN_LIBS["battpct_a7iv_v1"] = {
+    36: ("libJit_level36_battpct_a7iv_v1.so", "0a5bb4e2ade1341448edf16d971fe460bfdaf54412478f60044e109eef78ef78"),
+    37: ("libJit_level37_battpct_a7iv_v1.so", "29e137f4eefb489884e3b086ecdae0a1e6ff6785853e37a60d92e69bfff9419a"),
+    38: ("libJit_level38_battpct_a7iv_v1.so", "077053892d1577f30ac7b6c3d8867243b2dfd2715fc6cb3f855e2abece9ba907"),
+}
 # ibisroll_a7iv_v1 (contrib/a7iv/ibisroll): 4-Axis Anamorphic IBIS Roll Lock (5 DMA words in cpapp-b.bin).
 # OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.
 DESIGN_LIBS["ibisroll_a7iv_v1"] = {
