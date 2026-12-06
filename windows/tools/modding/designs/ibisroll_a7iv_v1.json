@@ -1,0 +1,118 @@
+{
+ "schema_version": 1,
+ "design": "ibisroll_a7iv_v1",
+ "build": "a7iv_602",
+ "camera": "ILCE-7M4 (A7 IV), firmware 6.02",
+ "title": "4-Axis Anamorphic IBIS Roll Lock (disable Roll stabilization, keep Pitch/Yaw/X/Y; volatile DMA RAM only)",
+ "kind": "ram_words",
+ "status": "offline-emulated only, not yet run on physical hardware",
+ "artifact": "cpapp-b.bin, RAM only (load base 0x108000)",
+ "cpapp_sha256": "7b9b137d696e5972d20db7f9119076172ed8e0730805d7f0b4c31b87689e2c2b",
+ "persistent_writes": false,
+ "sites": [
+  {
+   "ram_address": "0x9b54b4",
+   "file_off": "0x8ad4b4",
+   "len": 4,
+   "old": "00285ed0",
+   "new": "002800bf",
+   "note": "0x009b54b4: cmp r0,#0; beq #0x9b5576 (5ed0) -> nop (00bf); force Roll IBIS filter to run reset block"
+  },
+  {
+   "ram_address": "0x9b5fa4",
+   "file_off": "0x8adfa4",
+   "len": 4,
+   "old": "12880280",
+   "new": "00220280",
+   "note": "0x009b5fa4: ldrh r2,[r2] (1288) -> movs r2,#0 (0022) in get_roll_xy (0x014ae642)"
+  },
+  {
+   "ram_address": "0x9b5fb0",
+   "file_off": "0x8adfb0",
+   "len": 4,
+   "old": "00880880",
+   "new": "00200880",
+   "note": "0x009b5fb0: ldrh r0,[r0] (0088) -> movs r0,#0 (0020) in get_roll_xy (0x014ae644)"
+  },
+  {
+   "ram_address": "0x9b5fbc",
+   "file_off": "0x8adfbc",
+   "len": 4,
+   "old": "4a10b0f9",
+   "new": "4a104ff0",
+   "note": "0x009b5fbe: ldrsh.w r0,[r0] (b0f90000) -> mov.w r0,#0 (4ff00000) in get_roll_angle_1 (aligned word at 0x009b5fbc, cl_off=60)"
+  },
+  {
+   "ram_address": "0x9b5fcc",
+   "file_off": "0x8adfcc",
+   "len": 4,
+   "old": "b0f90000",
+   "new": "4ff00000",
+   "note": "0x009b5fcc: ldrsh.w r0,[r0] (b0f90000) -> mov.w r0,#0 (4ff00000) in get_roll_angle_2 (0x014ae646)"
+  }
+ ],
+ "guards": [
+  {
+   "ram_address": "0x9b54a4",
+   "file_off": "0x8ad4a4",
+   "len": 16,
+   "bytes": "03af2de9000f89b00d46044606f077fb",
+   "note": "16B prologue guard before 0x009b54b4 (cl_off=36)"
+  },
+  {
+   "ram_address": "0x9b54b8",
+   "file_off": "0x8ad4b8",
+   "len": 8,
+   "bytes": "4ef2426100204bf2",
+   "note": "8B reset-block guard after 0x009b54b4 (cl_off=56)"
+  },
+  {
+   "ram_address": "0x9b54c0",
+   "file_off": "0x8ad4c0",
+   "len": 16,
+   "bytes": "4812c0f24a11c0f2401208804ef24661",
+   "note": "16B reset-block guard at 0x009b54c0 (cl_off=0)"
+  },
+  {
+   "ram_address": "0x9b5f94",
+   "file_off": "0x8adf94",
+   "len": 16,
+   "bytes": "c0f24f11087070474ef24262c0f24a12",
+   "note": "16B guard before 0x009b5fa4 (cl_off=20)"
+  },
+  {
+   "ram_address": "0x9b5fa8",
+   "file_off": "0x8adfa8",
+   "len": 8,
+   "bytes": "4ef24460c0f24a10",
+   "note": "8B guard between 0x009b5fa4 and 0x009b5fb0 (cl_off=40)"
+  },
+  {
+   "ram_address": "0x9b5fb4",
+   "file_off": "0x8adfb4",
+   "len": 8,
+   "bytes": "70474ef24660c0f2",
+   "note": "8B guard between 0x009b5fb0 and 0x009b5fbc (cl_off=52)"
+  },
+  {
+   "ram_address": "0x9b5fc0",
+   "file_off": "0x8adfc0",
+   "len": 12,
+   "bytes": "000070474ef24660c0f24a10",
+   "note": "12B guard between 0x009b5fbc and 0x009b5fcc (cl_off=0)"
+  },
+  {
+   "ram_address": "0x9b5fd0",
+   "file_off": "0x8adfd0",
+   "len": 16,
+   "bytes": "704744f25121c0f24f110870704700f0",
+   "note": "16B guard after 0x009b5fcc (cl_off=16)"
+  }
+ ],
+ "summary": {
+  "sites": 5,
+  "bytes": 20,
+  "roll_filter": "0x9b54a2 (b #0x9b54b4 forced to reset Roll accumulators 0x014ae642/0x014ae646/0x0140b138..0x0140b160)",
+  "roll_getters": "0x9b5f9c (XY), 0x9b5fb6 (angle1), 0x9b5fc4 (angle2)"
+ }
+}

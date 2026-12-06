@@ -27,9 +27,12 @@ All the steps go to the camera in ONE USB connection (one_session.py): no unplug
     --ddx-fix-only     apply only the open-gate dead/hot-pixel fix (standalone or on top of an open-gate state)
     --ddx-fix-putback  put back the open-gate dead/hot-pixel fix (restores commit word first, then zeroes cave)
     --big6       one more step: Sony's HOME function on the movie custom keys, which opens the Big 6 Home Screen
-                 (frame rate, shutter, ISO, white balance, iris, look); not run on a camera yet
+                 (frame rate, shutter, ISO, white balance, iris, look); ran on an A7 IV: works
     --big6-only      apply only the Big 6 step (standalone or on top of an open-gate state)
     --big6-putback   put back the Big 6 step (HOME leaves the movie custom-key lists)
+    --ibis-roll-lock          append 4-axis Anamorphic IBIS Roll Lock (ibisroll_a7iv_v1, level 16; OFFLINE-EMULATED ONLY)
+    --ibis-roll-lock-only     apply only ibisroll_a7iv_v1 (level 16; standalone or on top of open-gate state)
+    --ibis-roll-lock-putback  put back ibisroll_a7iv_v1 (level 17; restores 5 cpapp-b.bin DMA words in reverse order)
     --size       6912x2880 (NTSC or PAL), or PAL only 5760x4224 / 6144x3968 / 6144x4096 / 6528x4224 / 6528x4288 (ran on a PAL FX2)
     --si         XAVC S-I 4K (All-Intra) as well (4K or 5.7K)          --si-hevc   XAVC S-I 4K recorded as HEVC, I pictures only
     --hevc25     PAL only: XAVC S 4K 25p 4:2:2 10-bit records HEVC (H.265) (two code words)
@@ -114,7 +117,7 @@ CYCLES = (CYCLE, CYCLE_V5, CYCLE_V7)
 # drives the preview lines lcdfill_v2 and lcdcycle_v7 set up, so it goes last and needs both. --dsq-menu.
 # 2026-12-05: Sony's HOME custom-key function on the A7 IV's movie custom keys, so a movie key opens Sony's Big 6 Home Screen (the FX2's;
 # complete in this firmware). Three bytes of the custom-key table in main-processor memory; independent of every other step. --big6.
-# Built and emulated, NOT RUN ON A CAMERA YET.
+# Built and emulated; ran on an A7 IV and works (2026-12-06, the owner: confirmed in full).
 BIG6 = (37, "big6_v1", "9a9fb4da235bb91a25652af56f7606af22dc623dc12a78559e5bce7a1f3038cd", "level3638",
         "Sony's HOME function on the movie custom keys: a key set to HOME opens the Big 6 Home Screen (big6_v1)")
 BIG6_PB = (38, "big6_v1", "7d08857346d214de656b9bb4389ddf09bb158e43121bcb46dac41648ef4491c8", "level3638",
@@ -123,7 +126,7 @@ BIG6_NOTES = ["MENU > Setup > Custom Key (movie): set a key other than C3 to HOM
               "In movie, that key opens Sony's Big 6 Home Screen: frame rate, shutter, ISO, white balance, iris and the picture look.",
               "The same key, or the dial on stills, leaves it. Sony shows a caution where it is not allowed (stills, Direct Rec).",
               "Three bytes of the camera's custom-key table in main-processor memory; independent of every other step.",
-              "Built and emulated, NOT RUN ON A CAMERA YET: say what each tile shows, and whether the key opens it."]
+              "Ran on an A7 IV: works."]
 DSQ_MENU = (37, "dsqmenu_v7", "9039edd9c097095c0af505e417f7e3340f523f112f761e35d767a0c94d7f7367", "level3638",
             "the De-Squeeze Display menu item: 3:2, 2:1, 2.25:1, 2.39:1, 2.55:1, 1.33V, 1.5V, 1.6V, 1.7V in movie and on stills, and a custom "
             "key (dsqmenu_v7)")
@@ -240,6 +243,17 @@ DDX_NOTES = [
     "Open-gate dead/hot-pixel fix (ddxbase_a7iv_v1, Issue #18): redirects open-gate 0x08c0/0x28c0 (NTSC) and 0x0880/0x2880 (PAL)",
     "defect-pixel lookups (rect_h > 3958) to Sony's full-sensor 0x8000 BASE defect list; stock 16:9, S35, and still modes pass through untouched.",
     "OFFLINE-EMULATED ONLY (21/21 Unicorn checks pass) — NOT YET RUN ON PHYSICAL A7 IV HARDWARE (same mechanism hardware-proven on ZV-E1 2.02).",
+]
+# 4-Axis Anamorphic IBIS Roll Lock (contrib/a7iv/ibisroll): 5 DMA words in cpapp-b.bin (Pitch/Yaw/X/Y preserved).
+# OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.
+IBIS_ROLL_LOCK = (16, "ibisroll_a7iv_v1", "09ad869b7951864827c4efc1a72d272836134c0e19bd95f7220834d23f9ab07e", "level1617",
+                  "apply ibisroll_a7iv_v1 (4-Axis Anamorphic IBIS Roll Lock: 5 cpapp-b.bin DMA words; offline-emulated only)")
+IBIS_ROLL_LOCK_PB = (17, "ibisroll_a7iv_v1", "d6e59310e887056958bb327164541fb1a6d2ad7b3423dcf9c9bac5741f10d93b", "level1617",
+                     "put back ibisroll_a7iv_v1 (restore 5 cpapp-b.bin IBIS Roll Lock DMA words in reverse order)")
+IBIS_ROLL_LOCK_NOTES = [
+    "4-Axis Anamorphic IBIS Roll Lock (ibisroll_a7iv_v1): disables Roll IBIS filter & zeroes Roll getters in cpapp-b.bin (Pitch/Yaw/X/Y untouched).",
+    "100% volatile RAM-only; a cold boot restores stock.",
+    "OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.",
 ]
 NR_TESTS = ("nr-4k", "nr-5.7k")
 # 2026-12-01 (the owner: "port the additional open gate modes and framerates from the FX2 repo ... add them all as options"): open gate BEYOND 5.7K on a
@@ -788,7 +802,65 @@ def nr_standalone(putback, argv):
     say("Unplug USB. A cold boot (battery out for 10 seconds) also restores stock.")
 
 
+def ibisroll_standalone(putback, argv):
+    """Standalone apply (--ibis-roll-lock-only) or putback (--ibis-roll-lock-putback) of ibisroll_a7iv_v1."""
+    replug = "--replug" in argv
+    steps = [IBIS_ROLL_LOCK_PB if putback else IBIS_ROLL_LOCK]
+    title = ("Sony A7 IV (firmware %s) — put back IBIS Roll Lock" % FIRMWARE if putback
+             else "Sony A7 IV (firmware %s) — 4-Axis Anamorphic IBIS Roll Lock (offline-emulated)" % FIRMWARE)
+    if "--selftest" in argv:
+        return offline("--selftest", steps, one=not replug)
+    if "--dry-run" in argv:
+        return offline("--dry-run", steps, one=not replug)
+    say(title)
+    say("-" * 78)
+    say()
+    say("This writes TEMPORARY bytes into coprocessor RAM via DMA (not firmware, not settings).")
+    say("A cold boot (battery out for 10 seconds) returns the camera to stock.")
+    say()
+    for line in IBIS_ROLL_LOCK_NOTES:
+        say("  - " + line)
+    say()
+    check_libraries(steps)
+    shown = input("Type the firmware version the camera shows (Menu > Setup > Version): ").strip()
+    if shown != FIRMWARE:
+        raise SystemExit("This is only for firmware %s. Nothing was sent." % FIRMWARE)
+    if input("Type YES to write these temporary settings to the camera: ").strip() != "YES":
+        raise SystemExit("Not confirmed. Nothing was sent.")
+    clear = last_result_sha()
+    if not replug:
+        one_session_apply(steps, shown, "ALL", clear)
+    else:
+        for n, (level, design, sha, facts_key, what) in enumerate(steps, 1):
+            try:
+                ready = wait_for_drive(first=(n == 1))
+            except KeyboardInterrupt:
+                ready = False
+            if not ready:
+                say()
+                say("STOPPED before step %d: the camera did not show as a USB drive." % n)
+                say(COLD_BOOT)
+                raise SystemExit(1)
+            ok, text, got = run_step(n, len(steps), level, design, sha, facts_key, what, shown, clear)
+            if got:
+                clear = got
+            if not ok:
+                say()
+                say("STOPPED at step %d: %s" % (n, text))
+                say(COLD_BOOT)
+                raise SystemExit(1)
+    say()
+    say("=" * 78)
+    say("DONE: IBIS Roll Lock PUT BACK." if putback else "DONE: 4-Axis Anamorphic IBIS Roll Lock APPLIED (RAM only).")
+    say("=" * 78)
+    say("Unplug USB. A cold boot (battery out for 10 seconds) also restores stock.")
+
+
 def main():
+    if "--ibis-roll-lock-only" in sys.argv[1:] or "--ibis-roll-lock-putback" in sys.argv[1:]:
+        if "--ibis-roll-lock-only" in sys.argv[1:] and "--ibis-roll-lock-putback" in sys.argv[1:]:
+            raise SystemExit("--ibis-roll-lock-only and --ibis-roll-lock-putback do not go together. Nothing was sent.")
+        return ibisroll_standalone("--ibis-roll-lock-putback" in sys.argv[1:], sys.argv[1:])
     if "--ddx-fix-only" in sys.argv[1:] or "--ddx-fix-putback" in sys.argv[1:]:
         if "--ddx-fix-only" in sys.argv[1:] and "--ddx-fix-putback" in sys.argv[1:]:
             raise SystemExit("--ddx-fix-only and --ddx-fix-putback do not go together. Nothing was sent.")
@@ -848,7 +920,8 @@ def main():
     ap.add_argument("--big6-putback", action="store_true", help="put back the Big 6 step")
     ap.add_argument("--ddx-fix-putback", action="store_true", help="put back the open-gate dead/hot-pixel fix (commit word first, then zero cave)")
     ap.add_argument("--big6", action="store_true", help="one more step at the end: Sony's HOME function on the movie custom keys (MENU > Setup > "
-                                                        "Custom Key, movie), which opens the FX2's Big 6 Home Screen (big6_v1; not run on a camera yet)")
+                                                        "Custom Key, movie), which opens the FX2's Big 6 Home Screen (big6_v1; ran on an A7 IV: works)")
+    ap.add_argument("--ibis-roll-lock", action="store_true", help="append 4-axis Anamorphic IBIS Roll Lock (ibisroll_a7iv_v1, level 16; OFFLINE-EMULATED ONLY)")
     ap.add_argument("--replug", action="store_true", help="the old way: each step in its own USB session, with an unplug and replug of the "
                                                           "cable in between. Without it every step goes in ONE USB session (since 2026-11-29)")
     ap.add_argument("--ntsc", action="store_true", help="the camera's NTSC/PAL Selector is on NTSC (24p); without --ntsc or --pal the script asks")
@@ -972,9 +1045,11 @@ def main():
     if args.dry_run or args.selftest:
         nr_extra = nr_steps(*nr_sel) if nr_sel else []
         ddx_extra = [DDX_CAVE, DDX_COMMIT] if ddx_fix else []
-        dsq_extra = ([DSQ_MENU] if args.dsq_menu else []) + ([BIG6] if args.big6 else [])
+        dsq_extra = [DSQ_MENU] if args.dsq_menu else []
+        ibis_extra = [IBIS_ROLL_LOCK] if args.ibis_roll_lock else []
+        big6_extra = [BIG6] if args.big6 else []                                    # last, as in the real run
         return offline("--dry-run" if args.dry_run else "--selftest",
-                       for_family(steps + nr_extra, "PAL" if args.pal or st.get("pal_only") or st.get("pal_size") or args.hevc25 else "NTSC") + ddx_extra + dsq_extra,
+                       for_family(steps + nr_extra, "PAL" if args.pal or st.get("pal_only") or st.get("pal_size") or args.hevc25 else "NTSC") + ddx_extra + dsq_extra + ibis_extra + big6_extra,
                        one=not args.replug)
 
     say(st["title"])
@@ -992,6 +1067,9 @@ def main():
         st = dict(st, notes=st["notes"] + DDX_NOTES)
     if args.dsq_menu:
         tail.append(DSQ_MENU)                                                       # after everything: it drives the lines those two set up
+    if args.ibis_roll_lock:
+        tail.append(IBIS_ROLL_LOCK)
+        st = dict(st, notes=st["notes"] + IBIS_ROLL_LOCK_NOTES)
     if args.big6:
         tail.append(BIG6)                                                           # last: nothing depends on it
     if st.get("ntsc_only") and family != "NTSC":
@@ -1102,8 +1180,8 @@ def main():
         say("     Press C3 to step the rear screen 3:2 -> 2:1 -> 2.25:1 -> 2.4:1 -> 3:2 (say what")
         say("     each press shows). Avoid touching the screen or other buttons while the steps run.")
     if BIG6 in steps:
-        say("     Big 6 (test, not run on a camera yet):")
-        for line in BIG6_NOTES[:3] + BIG6_NOTES[4:]:
+        say("     Big 6 (ran on an A7 IV: works):")
+        for line in BIG6_NOTES[:3]:
             say("       " + line)
     if DSQ_MENU in steps:
         say("     MENU > Display Option > De-Squeeze Display (movie or stills): 3:2, 2:1, 2.25:1, 2.39:1, 2.55:1 (1.7x), and 1.33V / 1.5V /")

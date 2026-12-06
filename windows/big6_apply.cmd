@@ -2,7 +2,7 @@
 set "VERSION=2.2"
 title A7 IV Big 6 Home Screen - kit %VERSION%
 rem Sony A7 IV (firmware 6.02): Sony's HOME function on the movie custom keys, so a key opens the Big 6 Home Screen (big6_v1).
-rem Then MENU > Setup > Custom Key (movie), a key other than C3 > HOME. NOT RUN ON A CAMERA YET.
+rem Then MENU > Setup > Custom Key (movie), a key other than C3 > HOME. Ran on an A7 IV: works.
 rem Writes TEMPORARY bytes into the camera's main-processor memory (one step). A cold boot (battery out for 10 seconds) returns it to stock.
 cd /d "%~dp0"
 echo ==== A7 IV Big 6 Home Screen, kit %VERSION%: open_gate_apply.py abb52b828fb0, big6_v1 9a9fb4da235b ====
