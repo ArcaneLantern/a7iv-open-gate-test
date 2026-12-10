@@ -32,6 +32,10 @@ All the steps go to the camera in ONE USB connection (one_session.py): no unplug
                  (frame rate, shutter, ISO, white balance, iris, look); ran on an A7 IV: works
     --big6-only      apply only the Big 6 step (standalone or on top of an open-gate state)
     --big6-putback   put back the Big 6 step (HOME leaves the movie custom-key lists)
+    --batt-pct         append third-party battery percentage + skip #0x462 caution popup (battpct_a7iv_v1, level 37; OFFLINE-EMULATED ONLY)
+    --battpct-check    read-only check (level 36) for battpct_a7iv_v1 in appFw.so; zero writes
+    --battpct-only     apply only battpct_a7iv_v1 (level 37; standalone or on top of open-gate state)
+    --battpct-putback  put back battpct_a7iv_v1 (level 38; restores 16 sites in reverse order)
     --ibis-roll-lock          append 4-axis Anamorphic IBIS Roll Lock (ibisroll_a7iv_v1, level 16; OFFLINE-EMULATED ONLY)
     --ibis-roll-lock-only     apply only ibisroll_a7iv_v1 (level 16; standalone or on top of open-gate state)
     --ibis-roll-lock-putback  put back ibisroll_a7iv_v1 (level 17; restores 5 cpapp-b.bin DMA words in reverse order)
@@ -250,6 +254,19 @@ DDX_NOTES = [
     "Open-gate dead/hot-pixel fix (ddxbase_a7iv_v1, Issue #18): redirects open-gate 0x08c0/0x28c0 (NTSC) and 0x0880/0x2880 (PAL)",
     "defect-pixel lookups (rect_h > 3958) to Sony's full-sensor 0x8000 BASE defect list; stock 16:9, S35, and still modes pass through untouched.",
     "OFFLINE-EMULATED ONLY (21/21 Unicorn checks pass) — NOT YET RUN ON PHYSICAL A7 IV HARDWARE (same mechanism hardware-proven on ZV-E1 2.02).",
+]
+# Third-party battery percentage + skip #0x462 caution popup (contrib/a7iv/battpct): 16 sites in appFw.so PT_LOAD[0].
+# OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.
+BATT_PCT_CHECK = (36, "battpct_a7iv_v1", "0a5bb4e2ade1341448edf16d971fe460bfdaf54412478f60044e109eef78ef78", "level3638",
+                  "check (read-only) battpct_a7iv_v1: 13 guards and 16 sites in appFw.so; zero writes")
+BATT_PCT_APPLY = (37, "battpct_a7iv_v1", "29e137f4eefb489884e3b086ecdae0a1e6ff6785853e37a60d92e69bfff9419a", "level3638",
+                  "apply battpct_a7iv_v1 (third-party battery percentage + skip #0x462 caution popup: 16 sites in appFw.so; offline-emulated only)")
+BATT_PCT_PUTBACK = (38, "battpct_a7iv_v1", "077053892d1577f30ac7b6c3d8867243b2dfd2715fc6cb3f855e2abece9ba907", "level3638",
+                    "put back battpct_a7iv_v1 (restore 16 appFw.so battery percentage & caution sites in reverse order)")
+BATT_PCT_NOTES = [
+    "Battery percentage + caution bypass (battpct_a7iv_v1): patches 12 NG percentage-suppression reads and 4 accepted-caution #0x462 reads in appFw.so.",
+    "100% volatile RAM-only (no NVRAM/Backup writes); a cold boot restores stock.",
+    "OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.",
 ]
 # 4-Axis Anamorphic IBIS Roll Lock (contrib/a7iv/ibisroll): 5 DMA words in cpapp-b.bin (Pitch/Yaw/X/Y preserved).
 # OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.
@@ -542,6 +559,8 @@ def outcome(folder, facts_key):
         return True, "done", sha
     if f.get("nothing_to_do"):
         return True, "already in place, nothing to do", sha
+    if facts_key == "level3638" and f.get("verb") == "check (read-only)" and f.get("verdict") in ("READY", "APPLIED"):
+        return True, "check " + f["verdict"], sha
     why = "; ".join((f.get("refused") or []) + (f.get("problems") or [])) or "see the lines above"
     return False, ("a step failed and was put back: " if f.get("undone") else "not done: ") + why, sha
 
@@ -809,6 +828,69 @@ def nr_standalone(putback, argv):
     say("Unplug USB. A cold boot (battery out for 10 seconds) also restores stock.")
 
 
+def battpct_standalone(mode, argv):
+    """Standalone battery percentage + caution bypass check / apply / put back (battpct_a7iv_v1)."""
+    replug = "--replug" in argv
+    steps = ([BATT_PCT_CHECK] if mode == "check"
+             else [BATT_PCT_PUTBACK] if mode == "putback"
+             else [BATT_PCT_APPLY])
+    title = ("Sony A7 IV (firmware %s) — battery percentage check (read-only)" % FIRMWARE if mode == "check"
+             else "Sony A7 IV (firmware %s) — put back battery percentage" % FIRMWARE if mode == "putback"
+             else "Sony A7 IV (firmware %s) — third-party battery percentage (offline-emulated)" % FIRMWARE)
+    if "--selftest" in argv:
+        return offline("--selftest", steps, one=not replug)
+    if "--dry-run" in argv:
+        return offline("--dry-run", steps, one=not replug)
+    say(title)
+    say("-" * 78)
+    say()
+    if mode == "check":
+        say("This is READ-ONLY (zero memory writes): checks 13 guards and 16 sites in appFw.so.")
+    else:
+        say("This writes TEMPORARY bytes into appFw.so in the camera's RAM (not firmware, not settings).")
+        say("A cold boot (battery out for 10 seconds) returns the camera to stock.")
+    say()
+    for line in BATT_PCT_NOTES:
+        say("  - " + line)
+    say()
+    check_libraries(steps)
+    shown = input("Type the firmware version the camera shows (Menu > Setup > Version): ").strip()
+    if shown != FIRMWARE:
+        raise SystemExit("This is only for firmware %s. Nothing was sent." % FIRMWARE)
+    if mode != "check" and input("Type YES to write these temporary settings to the camera: ").strip() != "YES":
+        raise SystemExit("Not confirmed. Nothing was sent.")
+    clear = last_result_sha()
+    if not replug:
+        one_session_apply(steps, shown, "ALL", clear)
+    else:
+        for n, (level, design, sha, facts_key, what) in enumerate(steps, 1):
+            try:
+                ready = wait_for_drive(first=(n == 1))
+            except KeyboardInterrupt:
+                ready = False
+            if not ready:
+                say()
+                say("STOPPED before step %d: the camera did not show as a USB drive." % n)
+                say(COLD_BOOT)
+                raise SystemExit(1)
+            ok, text, got = run_step(n, len(steps), level, design, sha, facts_key, what, shown, clear)
+            if got:
+                clear = got
+            if not ok:
+                say()
+                say("STOPPED at step %d: %s" % (n, text))
+                say(COLD_BOOT)
+                raise SystemExit(1)
+    say()
+    say("=" * 78)
+    say("DONE: battery percentage check complete (read-only)." if mode == "check"
+        else "DONE: battery percentage PUT BACK." if mode == "putback"
+        else "DONE: third-party battery percentage APPLIED (RAM only).")
+    say("=" * 78)
+    if mode != "check":
+        say("Unplug USB. A cold boot (battery out for 10 seconds) also restores stock.")
+
+
 def ibisroll_standalone(putback, argv):
     """Standalone apply (--ibis-roll-lock-only) or putback (--ibis-roll-lock-putback) of ibisroll_a7iv_v1."""
     replug = "--replug" in argv
@@ -871,6 +953,12 @@ def main():
         if "--ibis-roll-lock-only" in sys.argv[1:] and "--ibis-roll-lock-putback" in sys.argv[1:]:
             raise SystemExit("--ibis-roll-lock-only and --ibis-roll-lock-putback do not go together. Nothing was sent.")
         return ibisroll_standalone("--ibis-roll-lock-putback" in sys.argv[1:], sys.argv[1:])
+    bp_flags = [f for f in ("--battpct-check", "--battpct-only", "--battpct-putback") if f in sys.argv[1:]]
+    if bp_flags:
+        if len(bp_flags) > 1:
+            raise SystemExit("Use only one of --battpct-check, --battpct-only, --battpct-putback. Nothing was sent.")
+        mode = "check" if bp_flags[0] == "--battpct-check" else ("putback" if bp_flags[0] == "--battpct-putback" else "apply")
+        return battpct_standalone(mode, sys.argv[1:])
     if "--ddx-fix-only" in sys.argv[1:] or "--ddx-fix-putback" in sys.argv[1:]:
         if "--ddx-fix-only" in sys.argv[1:] and "--ddx-fix-putback" in sys.argv[1:]:
             raise SystemExit("--ddx-fix-only and --ddx-fix-putback do not go together. Nothing was sent.")
@@ -931,6 +1019,7 @@ def main():
     ap.add_argument("--ddx-fix-putback", action="store_true", help="put back the open-gate dead/hot-pixel fix (commit word first, then zero cave)")
     ap.add_argument("--big6", action="store_true", help="one more step at the end: Sony's HOME function on the movie custom keys (MENU > Setup > "
                                                         "Custom Key, movie), which opens the FX2's Big 6 Home Screen (big6_v1; ran on an A7 IV: works)")
+    ap.add_argument("--batt-pct", action="store_true", help="append third-party battery percentage + skip #0x462 caution popup (battpct_a7iv_v1, level 37; OFFLINE-EMULATED ONLY)")
     ap.add_argument("--ibis-roll-lock", action="store_true", help="append 4-axis Anamorphic IBIS Roll Lock (ibisroll_a7iv_v1, level 16; OFFLINE-EMULATED ONLY)")
     ap.add_argument("--replug", action="store_true", help="the old way: each step in its own USB session, with an unplug and replug of the "
                                                           "cable in between. Without it every step goes in ONE USB session (since 2026-11-29)")
@@ -1057,9 +1146,10 @@ def main():
         ddx_extra = [DDX_CAVE, DDX_COMMIT] if ddx_fix else []
         dsq_extra = [DSQ_MENU] if args.dsq_menu else []
         ibis_extra = [IBIS_ROLL_LOCK] if args.ibis_roll_lock else []
+        bp_extra = [BATT_PCT_APPLY] if args.batt_pct else []
         big6_extra = [BIG6] if args.big6 else []                                    # last, as in the real run
         return offline("--dry-run" if args.dry_run else "--selftest",
-                       for_family(steps + nr_extra, "PAL" if args.pal or st.get("pal_only") or st.get("pal_size") or args.hevc25 else "NTSC") + ddx_extra + dsq_extra + ibis_extra + big6_extra,
+                       for_family(steps + nr_extra, "PAL" if args.pal or st.get("pal_only") or st.get("pal_size") or args.hevc25 else "NTSC") + ddx_extra + dsq_extra + bp_extra + ibis_extra + big6_extra,
                        one=not args.replug)
 
     say(st["title"])
@@ -1077,6 +1167,9 @@ def main():
         st = dict(st, notes=st["notes"] + DDX_NOTES)
     if args.dsq_menu:
         tail.append(DSQ_MENU)                                                       # after everything: it drives the lines those two set up
+    if args.batt_pct:
+        tail.append(BATT_PCT_APPLY)
+        st = dict(st, notes=st["notes"] + BATT_PCT_NOTES)
     if args.ibis_roll_lock:
         tail.append(IBIS_ROLL_LOCK)
         st = dict(st, notes=st["notes"] + IBIS_ROLL_LOCK_NOTES)
