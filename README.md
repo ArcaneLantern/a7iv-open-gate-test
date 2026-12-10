@@ -67,6 +67,8 @@ macos/open_gate_4k.command and macos/open_gate_5.7k.command: the same two, on a 
 
 <p><b>App 1.8 (2026-11-29): new screen.</b> It scrolls at any text size, with <i>Setup</i> and <i>Log</i> tabs; <i>Self-test</i>, <i>Dry run</i>, <i>USB devices</i> and <i>Export logs</i> are under <i>Tools</i>; a run shows its last line, whether the camera is on USB and then the result in a bar at the bottom, and <i>Share zip</i> sends the exported logs from the phone. The buttons run the same steps as before.</p>
 
+<p><b>Direct download:</b> <a href="https://github.com/ArcaneLantern/a7iv-open-gate-test/releases/latest/download/A7IV-OpenGate.apk">A7IV-OpenGate.apk (latest release)</a> · <a href="https://github.com/ArcaneLantern/a7iv-open-gate-test/releases">All releases &amp; checksums</a></p>
+
 <p>You need a USB C to C cable and a phone/device that supports OTG. Install the app. Open it, turn the camera to stills dial, connect it, turn it on, select "Image Transfer (MSC)", select your options and tap "Apply to camera"</p>
 
 <p>Just like with the Windows version you'll need to re-enter "Image Transfer (MSC)" several times. Press the circle button on the back whenever that pops up.</p>
@@ -100,6 +102,7 @@ macos/open_gate_4k.command and macos/open_gate_5.7k.command: the same two, on a 
 
 
 <h3>Desktop window (Windows and macOS)</h3>
+<p><b>Direct downloads (packaged apps):</b> <a href="https://github.com/ArcaneLantern/a7iv-open-gate-test/releases/latest/download/A7IV-OpenGate-Windows.zip">Windows (.zip)</a> · <a href="https://github.com/ArcaneLantern/a7iv-open-gate-test/releases/latest/download/A7IV-OpenGate-macOS.zip">macOS (.zip)</a> · <a href="https://github.com/ArcaneLantern/a7iv-open-gate-test/releases">All releases &amp; checksums</a></p>
 <p>A window with the same two applies and their options as buttons and boxes: "windows/open_gate_window.cmd" or "macos/open_gate_window.command", after the setup script. It runs the same scripts as the launchers, and shows the command line it runs. The firmware version and YES questions come up as dialogs. On a Mac it asks for your password for the apply, as the .command launchers do. See desktop/README.md, which also explains how to build a packaged app.</p>
 
 
