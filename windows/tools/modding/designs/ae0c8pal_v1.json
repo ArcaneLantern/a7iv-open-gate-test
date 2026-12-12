@@ -1,0 +1,14 @@
+{
+ "design": "ae0c8pal_v1",
+ "note": "PAL 1080p 100p (drive mode 0xae0) 12-bit HQ readout on column 8 of 0xb20, PAL timing row of 0xae1 (HMAX 489, VMAX 1472).",
+ "mode_id": "0xae0",
+ "summary": {},
+ "patches": [
+  {"kind": "S", "addr": "0xfb4048", "old": "07000000", "new": "08000000", "note": "S0 register-matrix column map, mode 0xae0: 7 -> 8", "where": "file"},
+  {"kind": "S", "addr": "0xc9873e", "old": "0b01", "new": "0c01", "note": "table +0x24 field 5: 267 -> 268 (record +18)", "where": "file"},
+  {"kind": "S", "addr": "0xc99368", "old": "9201", "new": "0002", "note": "table +0x1c field 2: 402 -> 512", "where": "file"},
+  {"kind": "S", "addr": "0xc99372", "old": "c041", "new": "1042", "note": "table +0x1c field 7: 16832 -> 16912", "where": "file"},
+  {"kind": "S", "addr": "0xd9660a", "old": "c409", "new": "4006", "note": "table +0x44 field 6: 2500 -> 1600", "where": "file"},
+  {"kind": "S", "addr": "0xc98e88", "old": "64010000e407000001652c0064010000e407000001652c00", "new": "e9010000c005000001170300e9010000c005000001170300", "note": "50 Hz timing row of 0xae0 <- 0xae1's (HMAX 489, VMAX 1472)", "where": "file"}
+ ]
+}
