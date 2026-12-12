@@ -1,7 +1,7 @@
 # `xml3x2_v1` — A7 IV 6.02 Scoped 3:2 XML Sidecar & Long-GOP AVC Level Fix
 
-> **Status: OFFLINE-EMULATED ONLY — NOT yet run on physical A7 IV hardware.**
-> The identical mechanism is hardware-proven on Sony ZV-E1 2.02 (`ArcaneLantern/zve1-open-gate-test#35`).
+> **Status: 4K NTSC (`3840x2560`) apply + read-only check hardware-confirmed on A7 IV 6.02 (`@garethnunns`, PR #21); put-back (level 38), 5.7K/6.9K, and PAL modes are offline-emulated only (not yet run on physical A7 IV hardware).**
+> The full mechanism is also hardware-proven on Sony ZV-E1 2.02 (`ArcaneLantern/zve1-open-gate-test#35`).
 
 RAM-only `libmpr.so` polish step for open-gate recordings on the Sony A7 IV (ILCE-7M4, firmware 6.02).
 
@@ -21,7 +21,10 @@ All writes live in `libmpr.so` RAM only (zero overlap with any `ogfile*` or `hev
   - Dynamically reads live `(width, height)` from `g_videoParamComb[0]`, so it accurately reports `3840x2560` (4K open gate), `5760x3840` (5.7K open gate), `6912x2880` (6.9K), and beyond-5.7K (`5760x4224`..`6528x4288`) — and clears `b_aspectValid = 0` so no bogus `aspectRatio="16:9"` attribute is written.
   - Leaves `1280x720`, `1920x1080`, `4096x2160`, `7680x4320`, and stock `3840x2160` 100% untouched.
   - Codec key validator (`0x2504fc`) runs before the hook on stock `videoInfo` and succeeds; Gyroflow `<Device>` XML metadata is untouched.
-- **Long-GOP AVC level fix at `0x222750`:** `b.eq` -> `b.hs` (`0x20040054` -> `0x22040054`) so heights `> 2160` select the proper 4K+ level (`L5.1` / `L5.2` / `L6.0`), leaving `<= 2160` (`1080p` L4.1/4.2, `720p` L4.0) untouched.
+- **Long-GOP AVC level fix at `0x222750`:** `b.eq` -> `b.hs` (`0x20040054` -> `0x22040054`) so heights `> 2160` select the proper 4K+ level (`L5.1` at 24/25/30p; `L5.2` / `L6.0` at higher rates/sizes), leaving `<= 2160` (`1080p` L4.1/4.2, `720p` L4.0) untouched.
+- **Scope & codec level notes:**
+  - `VideoFrame videoCodec` in `M01.XML` (e.g. `AVC100_3840_2160_H422P@L51`) intentionally stays `..._3840_2160_...`: only `VideoLayout` (`pixel`, `numOfVerticalLine`, `b_aspectValid`) is in scope.
+  - `CalcCodecLevel` outputs `avcC` **L5.1** at 24/25/30p (matching Sony ZV-E1 and playing cleanly on A7 IV hardware). Note that `3840x2560` is `38,400` macroblocks per frame, which exceeds H.264 Level 5.1/5.2's strict `36,864` `MaxFS` limit (strict spec would be SPS `6.0`).
 - **Safe commit / rollback order:** `level37` writes the cave first, AVC level second, and hook `0x252fdc` **last**. `level38` restores hook `0x252fdc` **first**, then AVC level and cave. `level36` is read-only.
 
 ## Usage
@@ -45,6 +48,15 @@ Recorded in `emulation_result_xml3x2.txt` (`build_xml3x2.py` against A7 IV 6.02 
 - `CalcCodecLevel` across 38 cases (`720p` L4.0, `1080p` L4.1/L4.2, `2160`/`2560`/`2880`/`3840`/`4288` x 7 frame rates)
 - Compiled helper ELFs (`level36` check, `level37` apply cave-first/hook-last, idempotency, `level38` putback hook-first bit-exact stock, 58/58 1-bit guard/site refusals with 0 writes, 16/16 write-failure rollbacks)
 
-### Not Yet Hardware-Tested on A7 IV
-- This A7 IV 6.02 port has **not** yet been run on a physical A7 IV camera.
-- The identical mechanism was hardware-proven on a PAL ZV-E1 2.02 (`ArcaneLantern/zve1-open-gate-test#35`): open-gate `3840x2560` wrote `<VideoLayout pixel="3840" numOfVerticalLine="2560"/>` (no bogus `16:9`, `<Device>` intact) + `avcC` L5.1, while stock `1080p` stayed `1920x1080 16:9` L4.1 untouched.
+### Physical A7 IV 6.02 Confirmation (`@garethnunns`, NTSC, macOS)
+Confirmed on a physical Sony A7 IV (`6.02`, NTSC, macOS, one USB session):
+- **Read-only check (`level 36`):** verdict `READY` (all 7 guards matched, all 8 sites stock).
+- **Apply (`--xml3x2` with 4K open gate `3840x2560`, step 9 of 10):**
+  - XAVC HS 4K 23.98p (`3840x2560` HEVC): `M01.XML` `VideoLayout` updated to `pixel="3840" numOfVerticalLine="2560"` (no bogus `aspectRatio="16:9"`).
+  - XAVC S 4K 23.98p 100M 4:2:2 10-bit (`3840x2560` H.264): `M01.XML` `VideoLayout` updated to `3840x2560` and MP4 stream reported `H.264 High 4:2:2@L5.1` (instead of L4.0).
+  - Standalone `--xml3x2-only` with no open gate applied (XAVC S 4K 140M 23.98p): stock `3840x2160` `16:9` `M01.XML` and MP4 stream left untouched.
+
+### Still Untested on Physical A7 IV Hardware
+- **Put-back (`level 38`, `--xml3x2-putback`):** not yet run on a physical A7 IV (a cold boot was used to return to stock; `level 38` is offline-emulated and hardware-proven on ZV-E1 2.02).
+- **5.7K (`5760x3840`), 6.9K (`6912x2880`), beyond-5.7K, and PAL modes:** offline-emulated only on A7 IV.
+- The identical mechanism (including put-back) was also hardware-proven on a PAL ZV-E1 2.02 (`ArcaneLantern/zve1-open-gate-test#35`): open-gate `3840x2560` wrote `<VideoLayout pixel="3840" numOfVerticalLine="2560"/>` (no bogus `16:9`, `<Device>` intact) + `avcC` L5.1, while stock `1080p` stayed `1920x1080 16:9` L4.1 untouched.

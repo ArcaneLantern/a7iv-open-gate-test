@@ -72,6 +72,32 @@ class Xml3x2StepA7IV(unittest.TestCase):
             r = subprocess.run([sys.executable, "-I", "-B", str(CT6 / "open_gate_apply.py")] + argv, capture_output=True, text=True, encoding="utf8", errors="replace")
             self.assertEqual(r.returncode, 0, "%s failed:\n%s\n%s" % (argv, r.stdout, r.stderr))
 
+    def test_standalone_accepts_firmware_and_yes_flags(self):
+        from unittest import mock
+
+        for mode, argv, want_step in (
+            ("check", ["--xml3x2-check", "--firmware", "6.02"], A.XML3X2_CHECK),
+            ("apply", ["--xml3x2-only", "--firmware", "6.02", "-y"], A.XML3X2),
+            ("putback", ["--xml3x2-putback", "--firmware=6.02", "--yes"], A.XML3X2_PB),
+        ):
+            with mock.patch.object(A, "one_session_apply") as osa, \
+                    mock.patch("builtins.input", side_effect=AssertionError("unexpected input() prompt")):
+                A.xml3x2_standalone(mode, argv)
+            osa.assert_called_once()
+            self.assertEqual(osa.call_args[0][0], [want_step])
+            self.assertEqual(osa.call_args[0][1], "6.02")
+
+        with mock.patch.object(A, "one_session_apply") as osa:
+            with self.assertRaises(SystemExit):
+                A.xml3x2_standalone("apply", ["--xml3x2-only", "--firmware", "6.01", "-y"])
+            osa.assert_not_called()
+
+        with mock.patch.object(A, "one_session_apply") as osa, \
+                mock.patch("builtins.input", return_value="no"):
+            with self.assertRaises(SystemExit):
+                A.xml3x2_standalone("apply", ["--xml3x2-only", "--firmware", "6.02"])
+            osa.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

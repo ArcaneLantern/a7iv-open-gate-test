@@ -269,9 +269,11 @@ XML3X2_PB = (38, "xml3x2_v1", "7bf862d94a35beea8d57163394dd90242bdd2c5825b10741d
              "put back xml3x2_v1 (hook 0x252fdc FIRST, then AVC level and cave in libmpr.so)")
 XML3X2_NOTES = [
     "Scoped 3:2 XML sidecar + Long-GOP AVC level fix (xml3x2_v1): reads live open-gate (w, h) from g_videoParamComb[0] (0x2d32bc) so",
-    "M01.XML reports the true open-gate size (3840x2560, 5760x3840, 6912x2880, beyond-5.7K) without a bogus aspectRatio='16:9' tag,",
-    "and fixes Long-GOP XAVC S avcC level (0x222750: b.eq -> b.hs -> L5.1/5.2/6.0). Stock 1280x720, 1920x1080, 3840x2160 are 100% untouched.",
-    "OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL A7 IV HARDWARE (identical mechanism hardware-proven on ZV-E1 2.02).",
+    "M01.XML VideoLayout reports the true open-gate size (3840x2560, 5760x3840, 6912x2880, beyond-5.7K) without a bogus aspectRatio='16:9'",
+    "(VideoFrame videoCodec intentionally stays ..._3840_2160_...; only VideoLayout is in scope). CalcCodecLevel outputs avcC L5.1 at",
+    "24/25/30p (matching ZV-E1 and playing cleanly, though 38,400 macroblocks exceeds strict H.264 L5.1/5.2 36,864 MaxFS vs SPS 6.0).",
+    "Stock 1280x720, 1920x1080, and 3840x2160 are 100% untouched. Confirmed on A7 IV 6.02 NTSC (4K 3840x2560 apply, XML 3:2 + H.264 4:2:2 L5.1);",
+    "putback (level 38), 5.7K/6.9K, and PAL modes are offline-emulated only (not yet run on body).",
 ]
 # 4-Axis Anamorphic IBIS Roll Lock (contrib/a7iv/ibisroll): 5 DMA words in cpapp-b.bin (Pitch/Yaw/X/Y preserved).
 # OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.
@@ -461,6 +463,36 @@ def ask_nr():
     if answer in ("", "N", "NO", "ON", "KEEP"):
         return (False, False, False)
     raise SystemExit("Neither OFF, ALL nor Enter. Nothing was sent.")
+
+
+def confirmed(argv):
+    """YES before anything is sent: typed, or -y / --yes on the command line (confirmed beforehand, e.g. in the desktop window's
+    Apply popup). Every other check still runs and still stops the run."""
+    if "-y" in argv or "--yes" in argv:
+        say("Confirmed on the command line (-y): writing these temporary settings to the camera.")
+        return True
+    return input("Type YES to write these temporary settings to the camera: ").strip() == "YES"
+
+
+def firmware_shown(argv):
+    """The firmware version the camera shows: from --firmware VERSION (or --firmware=VERSION) if given, else asked.
+    Either way it must be FIRMWARE, or nothing is sent."""
+    shown = None
+    for i, a in enumerate(argv):
+        if a == "--firmware":
+            if i + 1 >= len(argv):
+                raise SystemExit("--firmware needs the version the camera shows, e.g. --firmware %s. Nothing was sent." % FIRMWARE)
+            shown = argv[i + 1]
+        elif a.startswith("--firmware="):
+            shown = a.split("=", 1)[1]
+    if shown is None:
+        shown = input("Type the firmware version the camera shows (Menu > Setup > Version): ")
+    else:
+        say("Firmware version the camera shows (--firmware): %s" % shown.strip())
+    shown = shown.strip()
+    if shown != FIRMWARE:
+        raise SystemExit("This is only for firmware %s. Nothing was sent." % FIRMWARE)
+    return shown
 
 
 def ask_ddx():
@@ -861,10 +893,8 @@ def xml3x2_standalone(mode, argv):
         say("  - " + line)
     say()
     check_libraries(steps)
-    shown = input("Type the firmware version the camera shows (Menu > Setup > Version): ").strip()
-    if shown != FIRMWARE:
-        raise SystemExit("This is only for firmware %s. Nothing was sent." % FIRMWARE)
-    if mode != "check" and input("Type YES to write these temporary settings to the camera: ").strip() != "YES":
+    shown = firmware_shown(argv)
+    if mode != "check" and not confirmed(argv):
         raise SystemExit("Not confirmed. Nothing was sent.")
     clear = last_result_sha()
     if not replug:
