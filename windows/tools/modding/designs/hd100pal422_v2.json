@@ -1,0 +1,105 @@
+{
+ "design": "hd100pal422_v2",
+ "note": "PAL XAVC S HD 100p 100M (AVC descriptor #11, profile at av-cam.bin 0x39c6cc) upgraded to High 4:2:2 10-bit. Only the chroma, bit-depth, and profile_idc fields change; lookup keys, level 5.1, GOP, 100 Mb/s HRD, and timing (1200/240000) stay unchanged and guarded.",
+ "artifact_sha256": {
+  "av-cam.bin(carved 8 MiB from BODYDATA 6.02 plain.bin @0x1c64b400)": "1ed32ad6637a437e166673cad0918ec5ca17bfb21add7c3ff00c43b1fb90c14a"
+ },
+ "build": "helper/readcheck.c (unchanged) with -DMP_H=expected_mp_hd100pal422_v2.h -DAVCAM_PHYS=0x401000000UL, levels 18 (read) 19 (apply) 20 (undo); zig cc, the kit's flags",
+ "summary": {
+  "sites": 6,
+  "guards_av": 13,
+  "guards_libmpr": 1
+ },
+ "patches_av_cam": [
+  {
+   "off": "0x383fee",
+   "old": "0001",
+   "new": "0102"
+  },
+  {
+   "off": "0x383ff2",
+   "old": "0105",
+   "new": "0004"
+  },
+  {
+   "off": "0x39c75e",
+   "old": "0001",
+   "new": "0102"
+  },
+  {
+   "off": "0x39c762",
+   "old": "0105",
+   "new": "0004"
+  },
+  {
+   "off": "0x39c772",
+   "old": "64",
+   "new": "7a"
+  },
+  {
+   "off": "0x39c774",
+   "old": "0100",
+   "new": "0201"
+  }
+ ],
+ "guards_av_cam": [
+  {
+   "off": "0x383f6c",
+   "old": "040000000000000008000000"
+  },
+  {
+   "off": "0x383f7c",
+   "old": "1a0000000000000000000000"
+  },
+  {
+   "off": "0x383f94",
+   "old": "33000000"
+  },
+  {
+   "off": "0x383fe4",
+   "old": "00000100000080073804"
+  },
+  {
+   "off": "0x385ede",
+   "old": "00010102010500010000000000000400"
+  },
+  {
+   "off": "0x39c6cc",
+   "old": "04000000800738040000000008000000"
+  },
+  {
+   "off": "0x39c6e0",
+   "old": "1a000000000000000000000033000000"
+  },
+  {
+   "off": "0x39c75a",
+   "old": "80073804"
+  },
+  {
+   "off": "0x39c768",
+   "old": "30006000"
+  },
+  {
+   "off": "0x39c773",
+   "old": "33"
+  },
+  {
+   "off": "0x39c784",
+   "old": "07000000ae2f00000500000074190300"
+  },
+  {
+   "off": "0x39c79e",
+   "old": "b00480a90300"
+  },
+  {
+   "off": "0x39fe72",
+   "old": "643401000001905f010002000000a634"
+  }
+ ],
+ "guards_libmpr": [
+  {
+   "off": "0x222be0",
+   "old": "07e08152"
+  }
+ ]
+}

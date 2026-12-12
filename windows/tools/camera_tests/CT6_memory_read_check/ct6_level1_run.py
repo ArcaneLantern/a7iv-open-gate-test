@@ -680,6 +680,15 @@ DESIGN_LIBS["dsqmenu_v6"] = {36: ("libJit_level36_dsqmenu_v6.so", "4417d10a680ad
 DESIGN_LIBS["dsqmenu_v7"] = {36: ("libJit_level36_dsqmenu_v7.so", "7963e1ac4afd7972bd2b4ef943241d43a95664bc56315fac4ff5b4c9da20bcc1"),
                              37: ("libJit_level37_dsqmenu_v7.so", "9039edd9c097095c0af505e417f7e3340f523f112f761e35d767a0c94d7f7367"),
                              38: ("libJit_level38_dsqmenu_v7.so", "225d4951555564bfd8a0394882bcdfb59ca02c2654ca7bbd3d98490f19b5f04a")}
+# ae0c8pal_v1 (2026-12-12): PAL 1080p 100p (drive mode 0xae0) 12-bit HQ readout on column 8 of 0xb20 with 0xae1's PAL timing row
+# (HMAX 489, VMAX 1472 = 100.03p). 6 table sites + 52 bytes of the 0xae0 stored record (7 sites). RTMD e518: 6503 -> 8925 us.
+DESIGN_LIBS["ae0c8pal_v1"] = {5: ("libJit_level5_ae0c8pal_v1.so", "c8d58269535f8d9949448c72bc5e55d83fd4fe053d52ae473e64dfa033349de2"),
+                              6: ("libJit_level6_ae0c8pal_v1.so", "030137f47be54ad481ebfa64e799949d396a5f13ba902386edca9a22bede573f"),
+                              8: ("libJit_level8_ae0c8pal_v1.so", "8065ae9858a3ae602e498a54ed27ad8b79fce5abc860a2468f39838fab60bef6")}
+# hd100pal422_v2 (2026-12-12): XAVC S HD 100p 100M (AVC descriptor #11) High 4:2:2 10-bit (6 sites, 14 guards; level 5.1, GOP, HRD and timing unchanged).
+DESIGN_LIBS["hd100pal422_v2"] = {18: ("libJit_level18_hd100pal422_v2.so", "c57517e544279022f19da13eeb1e5cc2cc40b8ef895731cad4d8cc3633d5ca0b"),
+                                 19: ("libJit_level19_hd100pal422_v2.so", "c030695e223d562f4cd8623af28364d7e4e54c7e9c912babd2771f8a4b3d4121"),
+                                 20: ("libJit_level20_hd100pal422_v2.so", "1fa458fcf258ba16b89e0c399964b9b2e46c2e9baf38555ac48f47811c61d4e1")}
 # big6_v1 (2026-12-05): Sony's HOME custom-key function on the A7 IV's movie custom keys (three key-type bytes of the custom-key table), so
 # a movie key opens Sony's Big 6 Home Screen as on the FX2. Three sites, no code block. The libraries print the design's build id, which
 # must be DESIGN_BUILD's.
@@ -1481,7 +1490,7 @@ def check_result(data):
                             "as_expected": len(re.findall(rb"^site 0x[0-9a-f]{8} length \d+: as expected$", data, re.M)),
                             "already": len(re.findall(rb"^site 0x[0-9a-f]{8} length \d+: already holds the target bytes$", data, re.M)),
                             "written": len(re.findall(rb"^site 0x[0-9a-f]{8} length \d+: written and read back$", data, re.M)),
-                            "done": re.search(rb"\nDONE: all (?:14|11) sites hold the target bytes \(", data) is not None, "nothing_to_do": b"\nNOTHING TO DO: " in data,
+                            "done": re.search(rb"\nDONE: all (?:14|11|7) sites hold the target bytes \(", data) is not None, "nothing_to_do": b"\nNOTHING TO DO: " in data,
                             "undone": b"\nNOT DONE: a step failed; every site this run touched was put back\n" in data,
                             "undo_incomplete": b"UNDO INCOMPLETE" in data, "released": data.count(b"\nbuffer released\n"),
                             "problems": [m.decode() for m in re.findall(rb"^(?:site|undo) 0x[0-9a-f]{8} length \d+: (!! .*)$|^(!! (?:buffer|the stored record|a stored record|UNDO|mmap of the buffer|/dev/mem open failed).*)$", data, re.M) for m in m if m]}
