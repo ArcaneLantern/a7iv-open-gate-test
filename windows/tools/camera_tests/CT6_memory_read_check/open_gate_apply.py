@@ -257,11 +257,11 @@ DDX_NOTES = [
 ]
 # Third-party battery percentage + skip #0x462 caution popup (contrib/a7iv/battpct): 16 sites in appFw.so PT_LOAD[0].
 # OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.
-BATT_PCT_CHECK = (36, "battpct_a7iv_v1", "0a5bb4e2ade1341448edf16d971fe460bfdaf54412478f60044e109eef78ef78", "level3638",
+BATT_PCT_CHECK = (36, "battpct_a7iv_v1", "1ccc52f5b33da4f059a0abcc8686f71093dce99f9267ec7cbff85d1984250fa0", "level3638",
                   "check (read-only) battpct_a7iv_v1: 13 guards and 16 sites in appFw.so; zero writes")
-BATT_PCT_APPLY = (37, "battpct_a7iv_v1", "29e137f4eefb489884e3b086ecdae0a1e6ff6785853e37a60d92e69bfff9419a", "level3638",
+BATT_PCT_APPLY = (37, "battpct_a7iv_v1", "ebd7b9c4ba518a5855c97608df352d08b4d64c193add233778fc853855da4bb3", "level3638",
                   "apply battpct_a7iv_v1 (third-party battery percentage + skip #0x462 caution popup: 16 sites in appFw.so; offline-emulated only)")
-BATT_PCT_PUTBACK = (38, "battpct_a7iv_v1", "077053892d1577f30ac7b6c3d8867243b2dfd2715fc6cb3f855e2abece9ba907", "level3638",
+BATT_PCT_PUTBACK = (38, "battpct_a7iv_v1", "670d394340966355ebc67b6017f9e8bed78382929906e4a2185495692a8ece00", "level3638",
                     "put back battpct_a7iv_v1 (restore 16 appFw.so battery percentage & caution sites in reverse order)")
 BATT_PCT_NOTES = [
     "Battery percentage + caution bypass (battpct_a7iv_v1): patches 12 NG percentage-suppression reads and 4 accepted-caution #0x462 reads in appFw.so.",
