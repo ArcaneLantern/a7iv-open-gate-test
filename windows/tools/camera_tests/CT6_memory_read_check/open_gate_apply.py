@@ -266,9 +266,9 @@ DDX_NOTES = [
 ]
 # Higher bitrates 200/300 Mbps for 4K Long-GOP (hbr_a7iv_v1, contrib/a7iv/hbr): 160 av-cam.bin data sites, 0 code sites, 0 libmpr writes.
 # OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL A7 IV HARDWARE (port of hardware-proven ZV-E1 PR #38).
-HBR = (19, "hbr_a7iv_v1", "a48c07444583b30b03426eb59a2d8aa29a486733945e7f8db962d5a37a746295", "level1920",
+HBR = (19, "hbr_a7iv_v1", "870bdedb6323133891b487cade22378d990b65c689da8a1f4f26cb39ba42e189", "level1920",
        "higher bitrates (200/300 Mbps for 40 4K Long-GOP profiles, 23.98p/25p/29.97p: 160 av-cam.bin data sites, 0 code sites)")
-HBR_PB = (20, "hbr_a7iv_v1", "057d0f62db77d65d51f6dbb17150e3fa6c16162b366b1679524bb358b31a70e2", "level1920",
+HBR_PB = (20, "hbr_a7iv_v1", "a4edfece53dbf382261ddcc366404c33f4ce610683eb27a87fa4e9eb0ac938fd", "level1920",
           "put back higher bitrates (hbr_a7iv_v1) to stock")
 HBR_NOTES = [
     "Higher bitrates (hbr_a7iv_v1): raises 40 4K Long-GOP movie profiles (XAVC HS 4K & XAVC S 4K at 23.98p, 25p, 29.97p) to 200 / 300 Mbps.",

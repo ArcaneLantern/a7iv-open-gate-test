@@ -712,8 +712,8 @@ DESIGN_LIBS["ddxbase_a7iv_commit_v1"] = {
 # Higher bitrates 200/300 Mbps for 4K Long-GOP (hbr_a7iv_v1, contrib/a7iv/hbr): 160 av-cam.bin data sites, 0 code sites, 0 libmpr writes.
 # OFFLINE-EMULATED ONLY (ALL PASS in Unicorn ARM64); NOT YET RUN ON PHYSICAL A7 IV HARDWARE (port of hardware-proven ZV-E1 PR #38).
 DESIGN_LIBS["hbr_a7iv_v1"] = {
-    19: ("libJit_level19_hbr_a7iv_v1.so", "a48c07444583b30b03426eb59a2d8aa29a486733945e7f8db962d5a37a746295"),
-    20: ("libJit_level20_hbr_a7iv_v1.so", "057d0f62db77d65d51f6dbb17150e3fa6c16162b366b1679524bb358b31a70e2"),
+    19: ("libJit_level19_hbr_a7iv_v1.so", "870bdedb6323133891b487cade22378d990b65c689da8a1f4f26cb39ba42e189"),
+    20: ("libJit_level20_hbr_a7iv_v1.so", "a4edfece53dbf382261ddcc366404c33f4ce610683eb27a87fa4e9eb0ac938fd"),
 }
 # ibisroll_a7iv_v1 (contrib/a7iv/ibisroll): 4-Axis Anamorphic IBIS Roll Lock (5 DMA words in cpapp-b.bin).
 # OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.
