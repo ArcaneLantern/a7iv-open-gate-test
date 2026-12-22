@@ -261,11 +261,11 @@ DDX_NOTES = [
 # Writes 84B cave at 0x6e1c0 (.rela.dyn) FIRST, Long-GOP AVC level at 0x222750 SECOND, hook at 0x252fdc LAST (level 37);
 # putback restores hook FIRST, then AVC level and cave (level 38).
 # OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL A7 IV HARDWARE (identical mechanism hardware-proven on ZV-E1 2.02, ArcaneLantern/zve1-open-gate-test#35).
-XML3X2_CHECK = (36, "xml3x2_v1", "9c54cef7c0c3768e600cbfb0d8caf7421254dba72501d3b756187c8340f31bad", "level3638",
+XML3X2_CHECK = (36, "xml3x2_v1", "d0c00bbb5d90f68af514c470479f9314c914c968d83589e7e279a553890c50fb", "level3638",
                 "read-only check for xml3x2_v1 (7 guards + 8 sites in libmpr.so; zero writes)")
-XML3X2 = (37, "xml3x2_v1", "790b622a8409707e31359661e59ac46a1f5801ef224b298e1380174ddf68e43d", "level3638",
+XML3X2 = (37, "xml3x2_v1", "d640402a7dded76020601b51ea272df859849702fec522d5a01f7c0f628b4648", "level3638",
           "scoped 3:2 XML sidecar (.rela.dyn cave at 0x6e1c0 + hook at 0x252fdc LAST) + Long-GOP AVC level fix (0x222750) in libmpr.so")
-XML3X2_PB = (38, "xml3x2_v1", "7bf862d94a35beea8d57163394dd90242bdd2c5825b10741d2987c04dc7afe01", "level3638",
+XML3X2_PB = (38, "xml3x2_v1", "15914d0fd977df690fc101bc77b5da7bf329268467a873e7ea24d95a269db60d", "level3638",
              "put back xml3x2_v1 (hook 0x252fdc FIRST, then AVC level and cave in libmpr.so)")
 XML3X2_NOTES = [
     "Scoped 3:2 XML sidecar + Long-GOP AVC level fix (xml3x2_v1): reads live open-gate (w, h) from g_videoParamComb[0] (0x2d32bc) so",

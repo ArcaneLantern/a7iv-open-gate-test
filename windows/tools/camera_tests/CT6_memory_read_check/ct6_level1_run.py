@@ -706,9 +706,9 @@ DESIGN_LIBS["ddxbase_a7iv_commit_v1"] = {
 # xml3x2_v1 (contrib/a7iv/xml3x2): scoped 3:2 NRT XML sidecar (.rela.dyn cave 0x6e1c0 + hook 0x252fdc) + Long-GOP AVC level fix (0x222750) in libmpr.so.
 # OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL A7 IV HARDWARE (identical mechanism hardware-proven on ZV-E1 2.02, ArcaneLantern/zve1-open-gate-test#35).
 DESIGN_LIBS["xml3x2_v1"] = {
-    36: ("libJit_level36_xml3x2_v1.so", "9c54cef7c0c3768e600cbfb0d8caf7421254dba72501d3b756187c8340f31bad"),
-    37: ("libJit_level37_xml3x2_v1.so", "790b622a8409707e31359661e59ac46a1f5801ef224b298e1380174ddf68e43d"),
-    38: ("libJit_level38_xml3x2_v1.so", "7bf862d94a35beea8d57163394dd90242bdd2c5825b10741d2987c04dc7afe01"),
+    36: ("libJit_level36_xml3x2_v1.so", "d0c00bbb5d90f68af514c470479f9314c914c968d83589e7e279a553890c50fb"),
+    37: ("libJit_level37_xml3x2_v1.so", "d640402a7dded76020601b51ea272df859849702fec522d5a01f7c0f628b4648"),
+    38: ("libJit_level38_xml3x2_v1.so", "15914d0fd977df690fc101bc77b5da7bf329268467a873e7ea24d95a269db60d"),
 }
 # ibisroll_a7iv_v1 (contrib/a7iv/ibisroll): 4-Axis Anamorphic IBIS Roll Lock (5 DMA words in cpapp-b.bin).
 # OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.
