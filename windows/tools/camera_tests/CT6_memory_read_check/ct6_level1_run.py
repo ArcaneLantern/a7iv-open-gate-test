@@ -712,9 +712,9 @@ DESIGN_LIBS["ddxbase_a7iv_commit_v1"] = {
 # cardspeed_a7iv_v1 (contrib/a7iv/cardspeed): movie card-speed check off (2 NOPs in libmpr.so RateCheck::GetMediaTransferRateInh).
 # OFFLINE-EMULATED ONLY (28/28 Unicorn checks pass); NOT YET RUN ON PHYSICAL A7 IV HARDWARE (hardware-proven on ZV-E1 #32 and FX30).
 DESIGN_LIBS["cardspeed_a7iv_v1"] = {
-    18: ("libJit_level18_cardspeed_a7iv_v1.so", "2c69a3c4a057bd4b75c1cbe45d602736ae94c339eb9c03b2d40e8910e8c18539"),
-    19: ("libJit_level19_cardspeed_a7iv_v1.so", "586fab6efb70c9c04f8a94f340e663b009edfab2161ed1ab4592b053f1c04282"),
-    20: ("libJit_level20_cardspeed_a7iv_v1.so", "f1d47feccb8da6d6dfa8555ecd6a2360046a09527de1b44fdcd3d390861ec29e"),
+    18: ("libJit_level18_cardspeed_a7iv_v1.so", "dd285617f3b27d758354228a9a1a0a4cc1331960cccf13f46120e3afcf035cbf"),
+    19: ("libJit_level19_cardspeed_a7iv_v1.so", "4e56bc204c7e7b2dcc72765fb408d13d98d16093037f0566c61eb978da670b61"),
+    20: ("libJit_level20_cardspeed_a7iv_v1.so", "5f65efd3b69900a16e293fb0b28045b44e7fb129bac501ada47800fb5d79bde2"),
 }
 # ibisroll_a7iv_v1 (contrib/a7iv/ibisroll): 4-Axis Anamorphic IBIS Roll Lock (5 DMA words in cpapp-b.bin).
 # OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.

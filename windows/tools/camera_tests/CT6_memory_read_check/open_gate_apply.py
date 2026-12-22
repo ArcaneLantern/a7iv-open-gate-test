@@ -263,11 +263,11 @@ DDX_NOTES = [
 ]
 # Card-speed check off (contrib/a7iv/cardspeed): 2 NOPs in libmpr.so RateCheck::GetMediaTransferRateInh (0x105ba4, 0x105c44).
 # OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL A7 IV HARDWARE (hardware-proven on ZV-E1 #32 and FX30).
-CARDSPEED_CHECK = (18, "cardspeed_a7iv_v1", "2c69a3c4a057bd4b75c1cbe45d602736ae94c339eb9c03b2d40e8910e8c18539", "level18",
+CARDSPEED_CHECK = (18, "cardspeed_a7iv_v1", "dd285617f3b27d758354228a9a1a0a4cc1331960cccf13f46120e3afcf035cbf", "level18",
                    "check (read-only) cardspeed_a7iv_v1: libmpr.so ELF header, 636-byte guard and both sites; no write")
-CARDSPEED_APPLY = (19, "cardspeed_a7iv_v1", "586fab6efb70c9c04f8a94f340e663b009edfab2161ed1ab4592b053f1c04282", "level1920",
+CARDSPEED_APPLY = (19, "cardspeed_a7iv_v1", "4e56bc204c7e7b2dcc72765fb408d13d98d16093037f0566c61eb978da670b61", "level1920",
                    "apply cardspeed_a7iv_v1 (movie card-speed check off: 2 NOPs in libmpr.so; offline-emulated only)")
-CARDSPEED_PUTBACK = (20, "cardspeed_a7iv_v1", "f1d47feccb8da6d6dfa8555ecd6a2360046a09527de1b44fdcd3d390861ec29e", "level1920",
+CARDSPEED_PUTBACK = (20, "cardspeed_a7iv_v1", "5f65efd3b69900a16e293fb0b28045b44e7fb129bac501ada47800fb5d79bde2", "level1920",
                      "put back cardspeed_a7iv_v1 (restore both libmpr.so card-speed instructions)")
 CARDSPEED_NOTES = [
     "Card-speed check off (cardspeed_a7iv_v1): turns two 'card too slow' stores in libmpr.so RateCheck::GetMediaTransferRateInh",
