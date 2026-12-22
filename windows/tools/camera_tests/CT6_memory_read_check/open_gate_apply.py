@@ -256,11 +256,11 @@ DDX_NOTES = [
 ]
 # Tiered <= 400 Mbps V30/V60 cap (contrib/a7iv/cardspeed400): 2 code sites (0x105c24, 0x105c34) + 8 AVC-I data bytes in libmpr.so.
 # OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.
-CARDSPEED400_CHECK = (18, "cardspeed400_a7iv_v1", "09054cc533452fbb5c31f2059cfafe4dd8693a4fc86d46b1958d2d9dd75f2725", "level18",
+CARDSPEED400_CHECK = (18, "cardspeed400_a7iv_v1", "f3d2e3354f9b6c2ce5b7770e39dee1faac70d0e7febc906d5bcf9ed8e0da216f", "level18",
                       "check (read-only) cardspeed400_a7iv_v1: libmpr.so ELF header, code/data guards and all 10 sites; zero writes")
-CARDSPEED400_APPLY = (19, "cardspeed400_a7iv_v1", "ba1238459aeb3cccaab351262425a950d23ddd4fd6fa5de92a04a88fa2bca8a5", "level1920",
+CARDSPEED400_APPLY = (19, "cardspeed400_a7iv_v1", "c4b28bfb54a44555b76e160ee05358d3f5aaf2d65629af7f50f72ec7e8fbde0a", "level1920",
                       "apply cardspeed400_a7iv_v1 (tiered <= 400 Mbps V30/V60 cap: 2 code + 8 data bytes in libmpr.so; offline-emulated only)")
-CARDSPEED400_PUTBACK = (20, "cardspeed400_a7iv_v1", "b72eb13d0461257ed275d42fd25f811b1497c9a12690241e4cc6241d9f4ea020", "level1920",
+CARDSPEED400_PUTBACK = (20, "cardspeed400_a7iv_v1", "16749a5bc72d8c4c934a77e6a6e6662d7ee5b27bc31555853b8826b02f5c99c3", "level1920",
                         "put back cardspeed400_a7iv_v1 (restore 8 libmpr.so AVC-I bytes first, then 2 code instructions)")
 CARDSPEED400_NOTES = [
     "Tiered <= 400 Mbps V30/V60 cap (cardspeed400_a7iv_v1): lowers rateClass 3 to > 120 Mbps UHS-I/II and moves single-card <= 300M AVC-I modes to rateClass 3.",

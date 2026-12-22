@@ -706,9 +706,9 @@ DESIGN_LIBS["ddxbase_a7iv_commit_v1"] = {
 # cardspeed400_a7iv_v1 (contrib/a7iv/cardspeed400): tiered <= 400 Mbps V30/V60 cap (2 code sites + 8 AVC-I data bytes in libmpr.so).
 # OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.
 DESIGN_LIBS["cardspeed400_a7iv_v1"] = {
-    18: ("libJit_level18_cardspeed400_a7iv_v1.so", "09054cc533452fbb5c31f2059cfafe4dd8693a4fc86d46b1958d2d9dd75f2725"),
-    19: ("libJit_level19_cardspeed400_a7iv_v1.so", "ba1238459aeb3cccaab351262425a950d23ddd4fd6fa5de92a04a88fa2bca8a5"),
-    20: ("libJit_level20_cardspeed400_a7iv_v1.so", "b72eb13d0461257ed275d42fd25f811b1497c9a12690241e4cc6241d9f4ea020"),
+    18: ("libJit_level18_cardspeed400_a7iv_v1.so", "f3d2e3354f9b6c2ce5b7770e39dee1faac70d0e7febc906d5bcf9ed8e0da216f"),
+    19: ("libJit_level19_cardspeed400_a7iv_v1.so", "c4b28bfb54a44555b76e160ee05358d3f5aaf2d65629af7f50f72ec7e8fbde0a"),
+    20: ("libJit_level20_cardspeed400_a7iv_v1.so", "16749a5bc72d8c4c934a77e6a6e6662d7ee5b27bc31555853b8826b02f5c99c3"),
 }
 # ibisroll_a7iv_v1 (contrib/a7iv/ibisroll): 4-Axis Anamorphic IBIS Roll Lock (5 DMA words in cpapp-b.bin).
 # OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.
