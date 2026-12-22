@@ -257,11 +257,11 @@ DDX_NOTES = [
 ]
 # Focus Magnifier during Bright Monitoring (contrib/a7iv/brightmag): clear exclusion word 0x37bb3e0 in appFw.so PT_LOAD[0].
 # OFFLINE-EMULATED ONLY — NOT YET RUN ON PHYSICAL HARDWARE.
-BRIGHT_MAG_CHECK = (36, "brightmag_a7iv_v1", "cf7b984831fcbec2bbc75050446291cfc748a3cef1544d929763a78b4a570168", "level3638",
+BRIGHT_MAG_CHECK = (36, "brightmag_a7iv_v1", "1c953435240b260b248f544f68dcf5d00103d481ab173f0d9a3b543a0b07e52f", "level3638",
                     "check (read-only) brightmag_a7iv_v1: 5 guards and 1 exclusion word at 0x37bb3e0 in appFw.so; zero writes")
-BRIGHT_MAG_APPLY = (37, "brightmag_a7iv_v1", "ce47842eac2496a2399973a02e8edaf734d25c04f31d5867fa874d1dc2445bbe", "level3638",
+BRIGHT_MAG_APPLY = (37, "brightmag_a7iv_v1", "86c613e686c59d7f98d081cc0c55f47f2682dd5d00804529c208b03cde329244", "level3638",
                     "apply brightmag_a7iv_v1 (unlock Focus Magnifier during Bright Monitoring in appFw.so; offline-emulated only)")
-BRIGHT_MAG_PUTBACK = (38, "brightmag_a7iv_v1", "c674db9ec69800582eee68c1a66f5e0db2994285d687fdd434dbc8aad07c01ce", "level3638",
+BRIGHT_MAG_PUTBACK = (38, "brightmag_a7iv_v1", "1e8fb7ae9262e95ede504ce3786a203105df6c0b04637c69738764bf3843e78a", "level3638",
                       "put back brightmag_a7iv_v1 (restore 0x37bb3e0 exclusion word in appFw.so)")
 BRIGHT_MAG_NOTES = [
     "Focus Magnifier during Bright Monitoring (brightmag_a7iv_v1): clears feature_manager exclusion word at 0x37bb3e0 (PRODUCT_MODEL_SA index 26) in appFw.so.",
