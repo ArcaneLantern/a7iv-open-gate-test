@@ -1,8 +1,8 @@
 {
  "format": 1,
  "kit": "A7 IV",
- "title": "A7 IV open gate (kit 2.5)",
- "version": "2.5",
+ "title": "A7 IV open gate (kit 2.6)",
+ "version": "2.6",
  "kit_name": "A7 IV open gate test kit",
  "kit_build": "6c646ec3c117a5174a824716284af453",
  "contributors": "leogenot (macOS launchers and USB takeover), Maximapple (dead/hot-pixel fix, IBIS Roll Lock), jeromykovatana (JIRITSU mount fallback, the cause of the saved 5.7K setting)",
@@ -107,18 +107,18 @@
    "text": "Put back the open-gate dead/hot-pixel fix (ddxbase_a7iv_v1): restores the single commit word at 0x7d9ea4 first, then zeroes the cave at 0xb10f40. A cold boot does the same."
   },
   {
-   "name": "Noise reduction off only (temporal + spatial)",
+   "name": "Noise reduction off only (spatial)",
    "args": [
     "--nr-off-only"
    ],
-   "text": "Standalone RAM-only switch: turns off temporal 3DNR (nrvoff_v1) and spatial CamNrs (nrsoff_v1). Works standalone or on top of an already-applied open-gate state (reaches stills too). Cold boot or 'Put back noise reduction' restores stock."
+   "text": "Standalone RAM-only switch: turns off spatial CamNrs (nrsoff_v1). Works standalone or on top of an already-applied open-gate state (reaches stills too). Cold boot or 'Put back noise reduction' restores stock."
   },
   {
-   "name": "Put back noise reduction (temporal + spatial)",
+   "name": "Put back noise reduction (spatial)",
    "args": [
     "--nr-putback"
    ],
-   "text": "Put back temporal 3DNR (nrvoff_v1) and spatial CamNrs (nrsoff_v1) to stock 0x00 bytes via level-17 helpers."
+   "text": "Put back spatial CamNrs (nrsoff_v1), then the temporal switch that kits before 2.6 set (nrvoff_v1; the camera saves it, so follow the saving steps it prints)."
   },
   {
    "name": "Noise reduction off + high-ISO limiter (LIM28) only",
@@ -127,7 +127,7 @@
     "--nr-off",
     "--lim28-off"
    ],
-   "text": "Standalone RAM-only switch: turns off temporal 3DNR (nrvoff_v1), spatial CamNrs, AND the high-ISO post-spatial limiter LIM28 (nrslim28off_v1, S_LIM28_ONOFF byte 0x1a3918b). LIM28 is offline-emulated on 6.02 — not yet run on a physical A7 IV."
+   "text": "Standalone RAM-only switch: turns off spatial CamNrs AND the high-ISO post-spatial limiter LIM28 (nrslim28off_v1, S_LIM28_ONOFF byte 0x1a3918b). LIM28 is offline-emulated on 6.02 — not yet run on a physical A7 IV."
   },
   {
    "name": "Put back noise reduction + high-ISO limiter (LIM28)",
@@ -136,14 +136,21 @@
     "--nr-off",
     "--lim28-off"
    ],
-   "text": "Put back spatial CamNrs + high-ISO limiter LIM28 (nrslim28off_v1) and temporal 3DNR (nrvoff_v1) to stock 0x00 bytes via level-17 helpers."
+   "text": "Put back spatial CamNrs + high-ISO limiter LIM28 (nrslim28off_v1), then the temporal switch that kits before 2.6 set (nrvoff_v1; the camera saves it, so follow the saving steps it prints)."
   },
   {
    "name": "Clear the saved 5.7K setting",
    "args": [
     "--clear-57k-setting"
    ],
-   "text": "For a camera that ever had 5.7K, 6.9K or a size beyond 5.7K from a kit before 2.5: those steps set one byte that the camera SAVES, so taking the battery out does not clear it, and with it S&Q in HD at 240 fps restarted a tester's FX30. This writes 0 only if the byte reads 3. Then switch the camera off with the POWER SWITCH and wait 10 seconds. Emulated; not yet run on a camera."
+   "text": "For a camera that ever had 5.7K, 6.9K or a size beyond 5.7K from a kit before 2.5: those steps set one byte that the camera SAVES, so taking the battery out does not clear it, and with it S&Q in HD at 240 fps restarted a tester's FX30. This writes 0 only if the byte reads 3. Then follow the saving steps it prints. Emulated; not yet run on a camera."
+  },
+  {
+   "name": "Clear the saved temporal noise reduction switch",
+   "args": [
+    "--clear-temporal-nr-setting"
+   ],
+   "text": "For a camera that ever had noise reduction off from a kit before 2.6 (or from the phone app): that option also switched temporal noise reduction off with a byte the camera SAVES, so taking the battery out does not undo it. This writes the camera's own 0 only if the byte reads 1. Then follow the saving steps it prints. Emulated; not yet run on a camera."
   },
   {
    "name": "4-Axis Anamorphic IBIS Roll Lock (RAM-only)",
@@ -226,28 +233,16 @@
      ]
     },
     {
-     "name": "Off: temporal and spatial (two more steps; more, finer grain)",
+     "name": "Off: spatial (one more step; more, finer grain)",
      "args": [
       "--nr-off"
      ]
     },
     {
-     "name": "Off: temporal + spatial + high-ISO limiter LIM28 (two steps; full NR off)",
+     "name": "Off: spatial + high-ISO limiter LIM28 (one step)",
      "args": [
       "--nr-off",
       "--lim28-off"
-     ]
-    },
-    {
-     "name": "Off: temporal only (3DNR; one step)",
-     "args": [
-      "--nrv-off"
-     ]
-    },
-    {
-     "name": "Off: spatial only (CamNrs; one step)",
-     "args": [
-      "--nrs-off"
      ]
     },
     {
@@ -307,7 +302,6 @@
  "extra": [
   "--nr-off",
   "--nr-on",
-  "--nrv-off",
   "--nrs-off",
   "--lim28-off",
   "--ddx-fix",

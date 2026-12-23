@@ -16,6 +16,7 @@ macos/open_gate_4k.command and macos/open_gate_5.7k.command: the same two, on a 
 <h3>Issues</h3>
 <ul>
   <li><b>If you used 5.7K, 6.9K or a size beyond 5.7K from a kit before 2.5, clear one setting the camera saved</b> (taking the battery out does not): see "The saved 5.7K setting" below. With it, S&amp;Q in HD at 240 fps restarted a tester's FX30.</li>
+  <li><b>If you used the noise reduction off option from a kit before 2.6 or the phone app, clear one more saved setting</b>: see "The saved noise reduction setting" below.</li>
   <li>5.7K does not currently play back in camera</li>
   <li><s>5.7K is still set at 100mbps, this will change in an update as it needs more</s></li>
   <li>5.7K is now set to 300mbps, 100mbps caused too much blocking. This is for X-AVC HS 24p NTSC currently. Image is now much cleaner.</li>
@@ -76,7 +77,7 @@ macos/open_gate_4k.command and macos/open_gate_5.7k.command: the same two, on a 
 
 
 <h3>Noise reduction off (optional)</h3>
-<p>The scripts ask "Type OFF to switch it off, or press Enter to keep it": typing OFF switches the camera's own movie noise reduction off (temporal and spatial), with two more steps at the end. Expect more, finer grain and no smudging of fine detail, most visible at high ISO (at ISO 12800 about 1.45x the noise in the shadows). Pressing Enter keeps the camera's noise reduction as before. On the command line, <em>--nr-off</em> or <em>--nr-on</em> answers the question in advance. In the Android app it is the "Noise reduction off" check box. Like everything else here it is temporary: a cold boot turns noise reduction back on. It also affects photos taken while it is applied.</p>
+<p>The scripts ask "Type OFF (spatial), ALL (+LIM28), or press Enter to keep stock": typing OFF switches the camera's spatial movie noise reduction off, with one more step at the end; ALL also switches off the high-ISO limiter. Expect more, finer grain and no smudging of fine detail, most visible at high ISO (at ISO 12800 about 1.45x the noise in the shadows). Pressing Enter keeps the camera's noise reduction as before. On the command line, <em>--nr-off</em> or <em>--nr-on</em> answers the question in advance. The Android app published so far still has a "Temporal NR off (3DNR)" box: leave that one off. The spatial switch and the limiter are temporary: a cold boot puts them back. Since kit 2.6 the temporal noise reduction is left alone, because the camera saves that switch (see "The saved noise reduction setting" below). It also affects photos taken while it is applied.</p>
 
 
 <h3>One step: everything in one USB connection</h3>
@@ -124,14 +125,31 @@ It is a fork of <a href="https://github.com/ma1co/fwtool.py">ma1co/fwtool.py</a>
 <p><b><a href="https://github.com/leogenot/sony-a7iv-feature-research">leogenot/sony-a7iv-feature-research</a></b><br />
 Documented the exact working service mode routine on the A7iv</p>
 
+## The saved noise reduction setting: clear it once (kit 2.6)
+
+**If you ever typed OFF or ALL at the noise reduction question, or ran `nr_off_apply` or `nr_off_all_apply`, from a kit before 2.6, or ticked "Temporal NR off (3DNR)" in the phone app, do this once:**
+
+1. Take the battery out for 10 seconds, put it back, and switch on in stills mode.
+2. Run `windows/clear_temporal_nr_setting.cmd` or `macos/clear_temporal_nr_setting.command` (or `--clear-temporal-nr-setting`). In the desktop window it is "Clear the saved temporal noise reduction switch". If it says "nothing to do", you are finished.
+3. If it wrote the value, the camera still has to save it: unplug USB. Turn the dial to MOVIE and leave the live view running for about 20 seconds. Open the menu, change any one setting and change it back. Take one still photo. Then switch the camera off **with the power switch** and wait 10 seconds.
+4. To check: take the battery out for 10 seconds, switch on, and run it once more. It must say "nothing to do". If it wrote the value again, the old one had come back: repeat step 3.
+
+**Why.** Those options also switched the camera's temporal noise reduction off, with one byte in a block of settings that the camera saves itself and loads at every start. So **taking the battery out does not undo it**, although earlier kits said it did: the camera may go on recording without temporal noise reduction (more grain, most visible at high ISO). On one A7 IV, switching off and on alone did not make a neighbouring byte of the same block stay cleared; this routine did.
+
+**What changed in kit 2.6.** This kit no longer sets that byte. The noise reduction option now switches off only the spatial part (and the high-ISO limiter, if you choose it). Those switches lie outside the areas the camera saves: taking the battery out undoes them. The clearing step writes 0 only if the byte reads 1, and nothing in any other case.
+
+**The phone app published so far still has the "Temporal NR off (3DNR)" box.** Leave it off, and use a computer for the clearing: the app does not tell you how to make the camera save it.
+
+The clearing step is **emulated only**: we know of no run on an A7 IV yet. If you run it, please tell us what it said the first and the second time.
+
 ## The saved 5.7K setting: clear it once (kit 2.5)
 
 **If this camera ever had 5.7K, 6.9K or a size beyond 5.7K from a kit before 2.5, do this once:**
 
 1. Take the battery out for 10 seconds, put it back, and switch on with the dial on stills.
 2. Run `windows/clear_5.7k_setting.cmd` or `macos/clear_5.7k_setting.command` (or `--clear-57k-setting`; in the desktop window it is "Clear the saved 5.7K setting").
-3. When it is done, unplug USB and switch the camera off **with the power switch**. Wait 10 seconds.
-4. To check: take the battery out for 10 seconds, switch on, and run it once more. It must say "nothing to do".
+3. If it wrote the value, the camera still has to save it: unplug USB. Turn the dial to MOVIE and leave the live view running for about 20 seconds. Open the menu, change any one setting and change it back. Take one still photo. Then switch the camera off **with the power switch** and wait 10 seconds. (Kit 2.5 named only the power switch. That was enough on the FX30 below; on an A7 IV it was not enough for another byte of the same block.)
+4. To check: take the battery out for 10 seconds, switch on, and run it once more. It must say "nothing to do". If it wrote the value again, the old one had come back: repeat step 3.
 
 **Why.** The step for these sizes in earlier kits set one byte that tells the camera how many scaler units to use. The camera saves that byte when you switch it off and loads it at every start, so **taking the battery out does not clear it**. With it left behind, a picture mode that runs on fewer scaler units can restart the camera: on a tester's FX30, **S&Q in HD at 240 fps** did ([the report](https://github.com/ArcaneLantern/fx30-open-gate-test/issues/31)). Setting the byte to 0 over USB and switching off with the power switch cured that FX30 on 17 December 2026.
 

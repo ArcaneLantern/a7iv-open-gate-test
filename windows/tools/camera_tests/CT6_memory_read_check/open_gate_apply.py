@@ -9,19 +9,22 @@ The MP4 headers say the file's real size, so editors open it at 3:2 without a re
 
 Temporary: memory only. A cold boot (battery out for 10 seconds) returns the camera to stock.
 Kits before 2.5 left one more saved byte behind after 5.7K, 6.9K or a size beyond 5.7K: --clear-57k-setting clears it.
+Kits before 2.6 also left the temporal noise reduction switch behind (--nr-off): --clear-temporal-nr-setting clears it.
 Run it through open_gate_4k.cmd or open_gate_5.7k.cmd, or on macOS through macos/open_gate_4k.command or
 macos/open_gate_5.7k.command; 6.9K and the sizes beyond 5.7K through open_gate_6.9k.cmd, open_gate_beyond_5.7k_pal.cmd, the desktop
 window or the app.
 It asks whether the camera is set to NTSC (24p) or PAL (25p, XAVC S 4K only); step 2 differs between the two.
-It also asks whether to switch the camera's movie noise reduction off (temporal and spatial: two more steps).
+It also asks whether to switch the camera's movie noise reduction off (spatial: one more step).
 All the steps go to the camera in ONE USB connection (one_session.py): no unplugging between steps.
 
     --ntsc / --pal   answer that question on the command line
-    --nr-off / --nr-on   temporal + spatial noise reduction off, or kept, without the question
-    --nrv-off / --nrs-off   temporal 3DNR off alone / spatial CamNrs off alone
+    --nr-off / --nr-on   spatial noise reduction off, or kept, without the question
+    --nrs-off        the same as --nr-off (the temporal switch is not offered any more: the camera saves it)
     --lim28-off      high-ISO post-spatial limiter LIM28 off (combines with --nr-off or --nrs-off via nrslim28off_v1)
-    --nr-off-only    apply only the noise reduction switch(es) (standalone; defaults to temporal + spatial)
-    --nr-putback     put back the noise reduction switch(es) (level 17; defaults to temporal + spatial)
+    --nr-off-only    apply only the noise reduction switch(es) (standalone; defaults to spatial)
+    --nr-putback     put back the noise reduction switch(es) (level 17; the whole set ends with the temporal switch of kits before 2.6)
+    --clear-temporal-nr-setting  clear the temporal noise reduction switch that --nr-off of kits before 2.6 (and the phone app) left behind:
+                 it writes 0 only if the byte reads 1. The camera saves that switch, so follow the saving steps it prints
     --clear-57k-setting  clear the scaler unit-count setting that the 5.7K, 6.9K and beyond-5.7K steps of kits before 2.5 left behind: it
                  writes 0 only if the byte reads 3. The camera saves that setting, so switch off with the power switch afterwards.
                  With it left behind, a mode that runs on fewer scaler units can restart the camera (S&Q HD 240 fps did on an FX30)
@@ -67,7 +70,7 @@ LISTER = MAP / "camera_tests" / "CT1_usb_first_contact" / "ct1_stage2_service.py
 PRIVATE = MAP.parent / "camera_private"
 FIRMWARE = "6.02"
 KIT_NAME = "A7 IV open gate test kit"
-KIT_VERSION = "2.5"                              # shown by every launcher; the app's versionName goes with it
+KIT_VERSION = "2.6"                              # shown by every launcher; the app's versionName goes with it
 KIT_BUILD = "6c646ec3c117a5174a824716284af453"   # this kit's build id (also in ct1_common.py: every session manifest records it)
 CREDIT = ["%s %s (build %s) - Copyright (C) 2026 Arcane Lantern, https://github.com/ArcaneLantern" % (KIT_NAME, KIT_VERSION, KIT_BUILD),
           "GPL-3.0-only with additional terms (see NOTICE). No warranty: patching a camera is at your own risk."]
@@ -221,6 +224,8 @@ S35_TESTS = ("s35-2560", "s35-native", "s35-band")
 # implement this in a test script with the open gate modules we have so far (4k, 5.7k 300mbps)"). build/build_nr_words.py, modding/NR_TEST.md.
 # NRV_OFF is the firmware's own override for the temporal stage; NRS_GATE is an experiment on the spatial stage (--spatial). Both go last, so a
 # refusal leaves the open gate state before them complete. Not run on a camera.
+# Since kit 2.6 no option applies NRV_OFF: its byte 0x143ca55 lies in the block the camera saves (0x143c9a8, item 0x30072), so a battery pull does
+# not undo it. NRV_OFF_PB puts it back (--nr-putback, and --clear-temporal-nr-setting alone).
 NRV_OFF = (16, "nrvoff_v1", "767a7baffb48446f6cf6e950a3e4376719207fd57f4606d69ab76246869e3385", "level1617",
            "temporal noise reduction off in movie: the firmware's own override byte for the temporal stage's functions, 0 to 1")
 # 2026-11-27 (the owner: "trace and find out where spatial noise reduction happens and how to control it"; F1053): the spatial stage's own
@@ -373,11 +378,17 @@ UNITS_NOTES = ["NEW FORM, NOT YET RUN ON A CAMERA (kit 2.5, emulated only): the 
                "If this camera ever had 5.7K, 6.9K or a size beyond 5.7K from an earlier kit: run clear_5.7k_setting once (README, The saved 5.7K setting)."]
 for _key in ["real57", "size-6912x2880"] + ["beyond-" + s for s in BEYOND_SIZES]:
     STATES[_key]["notes"] = STATES[_key]["notes"] + UNITS_NOTES
-CLEAR57_SAVE_STEPS = ["To make it stick (the camera writes this setting to its own storage when it is switched off, and loads it at every start):",
-                      "  1. Unplug the USB cable.",
-                      "  2. Switch the camera off with the POWER SWITCH. Do not take the battery out to switch it off: the old value would stay saved.",
-                      "  3. Wait 10 seconds with the switch at OFF.",
-                      "  4. To check: take the battery out for 10 seconds, put it back, switch on, and run this once more. It must say 'nothing to do'."]
+SAVE_STEPS = ["To make it stick (the camera keeps this setting in its own storage and loads it at every start):",
+              "  1. Unplug the USB cable. Turn the dial to MOVIE and leave the live view running for about 20 seconds.",
+              "  2. Open the MENU, change any one setting and change it back. Then take one still photo.",
+              "  3. Switch the camera off with the POWER SWITCH (do not take the battery out to switch it off) and wait 10 seconds.",
+              "  4. To check: take the battery out for 10 seconds, put it back, switch on, and run %s once more. It must say 'nothing to do'.",
+              "     If it wrote the value again instead, the old one had come back: repeat 1 to 4.",
+              "  (On one A7 IV this made another byte of the same block stay cleared; switching off and on alone did not.)"]
+CLEAR57_SAVE_STEPS = [x.replace("%s", "clear_5.7k_setting") for x in SAVE_STEPS]
+NRV_SAVE_STEPS = [x.replace("%s", "clear_temporal_nr_setting") for x in SAVE_STEPS]
+NRV_WHY = ["The noise reduction option of kits before 2.6 also switched TEMPORAL noise reduction off, with one byte that the camera SAVES. Taking the",
+           "battery out does not undo it: a camera that ever had that option on may still record without temporal noise reduction."]
 COLD_BOOT = "Cold boot the camera (power off, battery out for 10 seconds). That returns it to stock."
 
 
@@ -407,7 +418,7 @@ def ask_family():
     return answer
 
 
-NR_OFF_NOTES = ["Noise reduction OFF: the camera's own switches for movie noise reduction are set (temporal and spatial). Expect",
+NR_OFF_NOTES = ["Noise reduction OFF: the camera's own switches for movie noise reduction are set (spatial). Expect",
                 "more and finer grain, most visible from ISO 12800 (about 1.45x the noise in the shadows there), and no smoothing of",
                 "fine detail. The switches also reach photographs taken while it is applied. A cold boot turns noise reduction back on."]
 
@@ -416,8 +427,9 @@ def nr_steps(nrv, nrs, lim, putback=False):
     """Build ordered NR steps. CamNrOnOff (0x1a39189) and S_LIM28_ONOFF (0x1a3918b) share 32-bit word 0x1a39188,
     so enabling both uses the combined nrslim28off_v1 library instead of stacking nrsoff_v1 + lim28off_v1."""
     steps = []
-    if nrv:
-        steps.append(NRV_OFF_PB if putback else NRV_OFF)
+    if nrv:                                                                         # put back only: the camera saves this switch
+        assert putback, "this kit does not apply the temporal step"
+        steps.append(NRV_OFF_PB)
     if nrs and lim:
         steps.append(NRSLIM28_OFF_PB if putback else NRSLIM28_OFF)
     elif nrs:
@@ -448,12 +460,12 @@ def nr_notes(nrv, nrs, lim):
 
 def ask_nr():
     say()
-    say("Noise reduction: movie NR switches can be turned off (temporal 3DNR + spatial CamNrs, and optionally high-ISO limiter LIM28).")
-    answer = input("Type OFF (temporal+spatial), ALL (+LIM28), or press Enter to keep stock: ").strip().upper()
+    say("Noise reduction: movie NR switches can be turned off (spatial CamNrs, and optionally high-ISO limiter LIM28).")
+    answer = input("Type OFF (spatial), ALL (+LIM28), or press Enter to keep stock: ").strip().upper()
     if answer in ("OFF", "Y", "YES"):
-        return (True, True, False)
+        return (False, True, False)
     if answer in ("ALL", "FULL"):
-        return (True, True, True)
+        return (False, True, True)
     if answer in ("", "N", "NO", "ON", "KEEP"):
         return (False, False, False)
     raise SystemExit("Neither OFF, ALL nor Enter. Nothing was sent.")
@@ -797,18 +809,50 @@ def clear57_standalone(argv):
         say(line)
 
 
+def clear_nrv_standalone(argv):
+    """--clear-temporal-nr-setting: the saved temporal noise reduction switch back to the camera's own 0, only if it reads 1 (nrvoff_v1, level 17:
+    it refuses any other value and writes nothing then). Ignores unrelated open-gate choices from the desktop window; respects --dry-run and --selftest."""
+    steps = [NRV_OFF_PB]
+    if "--dry-run" in argv or "--selftest" in argv:
+        return offline("--dry-run" if "--dry-run" in argv else "--selftest", steps, one=True)
+    say("Clear the saved temporal noise reduction switch (nrvoff_v1, put back) on the Sony A7 IV")
+    say("-" * 78)
+    say()
+    for line in NRV_WHY:
+        say(line)
+    say()
+    say("  - This writes that one byte back to the camera's own 0, and only if it reads 1. If it is 0 already it says 'nothing to do'.")
+    say("  - It works on a stock camera and on top of an open-gate state. Dial on STILLS, USB Connection Mode: Mass Storage.")
+    say("  - Emulated; THIS STEP HAS NOT RUN ON A CAMERA YET. The saving steps below it did make another byte of the same block stay cleared on one A7 IV.")
+    say()
+    check_libraries(steps)
+    shown = input("Type the firmware version the camera shows (Menu > Setup > Version): ").strip()
+    if shown != FIRMWARE:
+        raise SystemExit("This is only for firmware %s. Nothing was sent." % FIRMWARE)
+    if input("Type YES to clear the switch on the camera: ").strip() != "YES":
+        raise SystemExit("Not confirmed. Nothing was sent.")
+    one_session_apply(steps, shown, "ALL", last_result_sha(), first_hint="The switch holds neither 1 nor the camera's own 0, or its surroundings are not as expected: "
+                      "nothing was written. Please send the session folder.")
+    say()
+    say("=" * 78)
+    say("DONE: the switch is at the camera's own value in memory. If the step said 'nothing to do', it was there already and you are finished.")
+    say("=" * 78)
+    for line in NRV_SAVE_STEPS:
+        say(line)
+
+
 def nr_standalone(putback, argv):
     """Standalone NR apply (--nr-off-only) or level-17 putback (--nr-putback).
-    Respects --nr-off, --nrv-off, --nrs-off, --lim28-off (default: temporal + spatial when none passed).
+    Respects --nr-off, --nrs-off, --lim28-off (default when none is passed: spatial, and on a put back the temporal switch of kits before 2.6).
     Ignores unrelated open-gate choices from the desktop window; respects --dry-run, --selftest, --replug."""
     dry = "--dry-run" in argv
     self_t = "--selftest" in argv
     replug = "--replug" in argv
-    nrv = ("--nr-off" in argv) or ("--nrv-off" in argv)
+    nrv = putback and "--nr-off" in argv                              # the temporal switch of kits before 2.6: put back only
     nrs = ("--nr-off" in argv) or ("--nrs-off" in argv)
     lim = "--lim28-off" in argv
     if not (nrv or nrs or lim):
-        nrv, nrs, lim = True, True, False
+        nrv, nrs, lim = putback, True, False
     steps = nr_steps(nrv, nrs, lim, putback=putback)
     if dry or self_t:
         return offline("--dry-run" if dry else "--selftest", steps, one=not replug)
@@ -819,9 +863,11 @@ def nr_standalone(putback, argv):
     say()
     say("This writes TEMPORARY bytes into the camera's coprocessor RAM, in %d step(s) (%s)." % (
         len(steps), "one USB session per step, with a replug in between" if replug else "all in ONE USB session"))
-    say("Nothing is written to flash. A cold boot (battery out for 10 seconds) restores stock.")
+    say("Nothing is written to flash. A cold boot (battery out for 10 seconds) restores stock%s." % (", except the temporal switch" if nrv else ""))
     say()
-    for line in nr_notes(nrv, nrs, lim):
+    for line in NRV_WHY if nrv else ():
+        say(line)
+    for line in () if putback else nr_notes(nrv, nrs, lim):
         say("  - " + line)
     if putback:
         say("  - Putback uses level-17 helpers to restore stock 0x00 bytes on the selected switches.")
@@ -859,7 +905,12 @@ def nr_standalone(putback, argv):
     say("=" * 78)
     say("DONE: noise reduction switches PUT BACK." if putback else "DONE: noise reduction switches APPLIED (RAM only).")
     say("=" * 78)
-    say("Unplug USB. A cold boot (battery out for 10 seconds) also restores stock.")
+    if nrv:
+        say("If the temporal step (nrvoff_v1) said 'nothing to do', that switch was at the camera's own value and you are finished. If it wrote:")
+        for line in NRV_SAVE_STEPS:
+            say(line)
+    else:
+        say("Unplug USB. A cold boot (battery out for 10 seconds) also restores stock.")
 
 
 def ibisroll_standalone(putback, argv):
@@ -934,6 +985,14 @@ def main():
         return big6_standalone("--big6-putback" in sys.argv[1:], sys.argv[1:])
     if "--clear-57k-setting" in sys.argv[1:]:
         return clear57_standalone(sys.argv[1:])
+    if "--clear-temporal-nr-setting" in sys.argv[1:]:
+        return clear_nrv_standalone(sys.argv[1:])
+    if "--nrv-off" in sys.argv[1:]:
+        raise SystemExit("--nrv-off is not offered any more: the camera saves the temporal noise reduction switch, so taking the battery out does not undo it "
+                         "(README, The saved noise reduction setting). Nothing was sent.")
+    if "--nrc-off" in sys.argv[1:] or "--nr-restore" in sys.argv[1:]:
+        raise SystemExit("This kit does not have the chroma noise reduction step yet, so --nrc-off and --nr-restore do nothing here. Nothing was sent. To undo noise "
+                         "reduction off: nr_off_all_putback or a cold boot, and clear_temporal_nr_setting for the switch the camera saves.")
     if "--nr-off-only" in sys.argv[1:] or "--nr-putback" in sys.argv[1:]:
         if "--nr-off-only" in sys.argv[1:] and "--nr-putback" in sys.argv[1:]:
             raise SystemExit("--nr-off-only and --nr-putback do not go together. Nothing was sent.")
@@ -965,13 +1024,14 @@ def main():
                                                              "units (kits before 2.5 left the setting at four, and the camera saves it); a test of the slow 60p timer")
     ap.add_argument("--no-cycle", action="store_true", help="leave out the C3 anamorphic preview cycle (step 6): C3 keeps its own function in movie mode")
     ap.add_argument("--no-lcd32", action="store_true", help="leave out the rear-screen step: live view squeezed in a 16:9 letterbox, as before 2026-11-19")
-    ap.add_argument("--nr-off", action="store_true", help="switch the camera's movie noise reduction off (temporal and spatial): two more steps at "
-                                                          "the end, nrvoff_v1 and nrsoff_v1 (proven on the camera, F1058); combine with --lim28-off for all three")
-    ap.add_argument("--nrv-off", action="store_true", help="switch temporal 3DNR off alone (nrvoff_v1)")
-    ap.add_argument("--nrs-off", action="store_true", help="switch spatial NR off alone (nrsoff_v1: CamNrOnOff 0x1a39189)")
+    ap.add_argument("--nr-off", action="store_true", help="switch the camera's movie noise reduction off (spatial): one more step at "
+                                                          "the end, nrsoff_v1 (proven on the camera, F1058); combine with --lim28-off for the high-ISO limiter too")
+    ap.add_argument("--nrs-off", action="store_true", help="the same as --nr-off (nrsoff_v1: CamNrOnOff 0x1a39189)")
     ap.add_argument("--lim28-off", action="store_true", help="switch high-ISO limiter LIM28 off (S_LIM28_ONOFF 0x1a3918b; combines with --nr-off or --nrs-off via nrslim28off_v1)")
-    ap.add_argument("--nr-off-only", action="store_true", help="apply only the noise reduction switch(es) (standalone; defaults to temporal + spatial)")
-    ap.add_argument("--nr-putback", action="store_true", help="put back the noise reduction switch(es) (level 17; defaults to temporal + spatial)")
+    ap.add_argument("--nr-off-only", action="store_true", help="apply only the noise reduction switch(es) (standalone; defaults to spatial)")
+    ap.add_argument("--nr-putback", action="store_true", help="put back the noise reduction switch(es) (level 17; the whole set ends with the temporal switch of kits before 2.6)")
+    ap.add_argument("--clear-temporal-nr-setting", action="store_true", help="clear the saved temporal noise reduction switch that --nr-off of kits before 2.6 left "
+                                                                             "behind (writes 0 only if it reads 1); then the saving steps it prints")
     ap.add_argument("--clear-57k-setting", action="store_true", help="clear the saved scaler unit-count setting that the 5.7K, 6.9K and beyond-5.7K steps of "
                                                                      "kits before 2.5 left behind (writes 0 only if it reads 3); then switch off with the power switch")
     ap.add_argument("--nr-on", action="store_true", help="keep the camera's noise reduction (no question)")
@@ -1094,14 +1154,14 @@ def main():
         steps = [x for x in steps if x != NRV_OFF] + [NRV_OFF]                      # last, whatever the rear-screen flags did
     if args.ntsc and args.pal:
         raise SystemExit("--ntsc and --pal do not go together. Nothing was sent.")
-    any_nr_off = any((args.nr_off, args.nrv_off, args.nrs_off, args.lim28_off))
+    any_nr_off = any((args.nr_off, args.nrs_off, args.lim28_off))
     if any_nr_off and args.nr_on:
-        raise SystemExit("--nr-on does not go with --nr-off / --nrv-off / --nrs-off / --lim28-off. Nothing was sent.")
+        raise SystemExit("--nr-on does not go with --nr-off / --nrs-off / --lim28-off. Nothing was sent.")
     if (any_nr_off or args.nr_on) and args.test:
         raise SystemExit("Noise-reduction options go with the open-gate states, not with --test (the noise tests have their own steps). Nothing was sent.")
     if args.ddx_fix and args.no_ddx_fix:
         raise SystemExit("--ddx-fix and --no-ddx-fix do not go together. Nothing was sent.")
-    nr_sel = ((bool(args.nr_off or args.nrv_off), bool(args.nr_off or args.nrs_off), bool(args.lim28_off)) if any_nr_off
+    nr_sel = ((False, bool(args.nr_off or args.nrs_off), bool(args.lim28_off)) if any_nr_off
               else (False, False, False) if (args.nr_on or args.test) else None)
     ddx_fix = True if args.ddx_fix else False if (args.no_ddx_fix or args.test) else None
     tail = []

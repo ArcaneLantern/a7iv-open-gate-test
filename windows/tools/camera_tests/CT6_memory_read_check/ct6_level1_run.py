@@ -570,8 +570,8 @@ DESIGN_LIBS["hello_v2"] = {27: ("libJit_level27_hello_v2.so", "9852db7f388943600
 # (CamNrv) mode 1 in every movie request. 1 word, 2 guards.
 # nrsgate_v1 (EXPERIMENTAL): the word +0x50 of the two main CamNrs objects, 1 to 0, the live-view object's value: two sub-blocks of the
 # spatial stage stopped. 2 words, 6 guards.
-DESIGN_LIBS["nrvoff_v1"] = {16: ("libJit_level16_nrvoff_v1.so", "767a7baffb48446f6cf6e950a3e4376719207fd57f4606d69ab76246869e3385"),
-                            17: ("libJit_level17_nrvoff_v1.so", "306a1bd783b51aab75571a422e09cc54b0a724d3123925ffae2adc237252818a")}
+# Since kit 2.6 its level 16 (the apply) is not offered: the block it writes is saved by the camera (item 0x30072), so a battery pull does not undo it.
+DESIGN_LIBS["nrvoff_v1"] = {17: ("libJit_level17_nrvoff_v1.so", "306a1bd783b51aab75571a422e09cc54b0a724d3123925ffae2adc237252818a")}
 DESIGN_LIBS["nrsgate_v1"] = {16: ("libJit_level16_nrsgate_v1.so", "95d73dbf5be15a0efbb621b22a0e94a5f301db7f67857da5305319934f692788"),
                              17: ("libJit_level17_nrsgate_v1.so", "bf1120f9bc9bd50d4fd9800164bcf7fdf79cf346bd62609c698415180c4b7c83")}
 # nrsoff_v1 (2026-11-27, F1053): the spatial stage's own developer switch CamNrOnOff, byte 0x1a39189 0 to 1 (word 0x1a39188, guard 0x1a3918c).

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Sony A7 IV (firmware 6.02): put back the open-gate dead/hot-pixel fix (ddxbase_a7iv_v1, Issue #18).
 # Restores the single commit word at 0x7d9ea4 FIRST, then zeroes the cave at 0xb10f40.
-VERSION="2.5"
+VERSION="2.6"
 printf '\033]0;%s\007' "A7 IV put back dead/hot-pixel fix - kit $VERSION"
 echo "==== A7 IV put back dead/hot-pixel fix (ddxbase_a7iv_v1), kit $VERSION ===="
 echo "A7 IV open gate test kit $VERSION (build 6c646ec3c117a5174a824716284af453) - Copyright (C) 2026 Arcane Lantern, https://github.com/ArcaneLantern"
