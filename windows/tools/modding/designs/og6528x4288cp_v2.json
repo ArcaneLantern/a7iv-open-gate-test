@@ -1,0 +1,117 @@
+{
+ "design": "og6528x4288cp_v2",
+ "build": "a7iv_602",
+ "title": "og6528x4288cp_v1 without the saved scaler unit-count byte: one instruction of the split rule in its place",
+ "kind": "ram_words",
+ "artifact": "cpapp-b.bin, RAM only (the instruction is in the file; the other words are tables the coprocessor builds after start-up)",
+ "artifact_sha256": "7b9b137d696e5972d20db7f9119076172ed8e0730805d7f0b4c31b87689e2c2b",
+ "summary": {
+  "sites": 8,
+  "bytes": 32,
+  "output_size": [
+   6528,
+   4288
+  ]
+ },
+ "generated_by": "build/build_og57cp_volatile.py",
+ "ported_from": "og6528x4288cp_v1",
+ "split_rule": "0x430d5c",
+ "saved_byte_left_alone": "0x143c9b8",
+ "status": "built; emulated only",
+ "sites": [
+  {
+   "ram_address": "0x430d8c",
+   "old": "0221052c",
+   "new": "02210128"
+  },
+  {
+   "ram_address": "0x1faeb0c",
+   "old": "080bfb01",
+   "new": "e00bfb01"
+  },
+  {
+   "ram_address": "0x1faeb08",
+   "old": "46040000",
+   "new": "3f040000"
+  },
+  {
+   "ram_address": "0x143c7c0",
+   "old": "d9020000",
+   "new": "3f040000"
+  },
+  {
+   "ram_address": "0x143c7bc",
+   "old": "000f7008",
+   "new": "8019c010"
+  },
+  {
+   "ram_address": "0x1f7727c",
+   "old": "d057d601",
+   "new": "00001a02"
+  },
+  {
+   "ram_address": "0x1f77290",
+   "old": "d057d601",
+   "new": "00001a02"
+  },
+  {
+   "ram_address": "0x1f772a4",
+   "old": "d057d601",
+   "new": "00001a02"
+  }
+ ],
+ "guards": [
+  {
+   "ram_address": "0x430d7c",
+   "bytes": "11e0890709d10121a94011f00c0f06d0"
+  },
+  {
+   "ram_address": "0x430d90",
+   "bytes": "08bf042105e0042103e00121062c08bf"
+  },
+  {
+   "ram_address": "0x430da0",
+   "bytes": "02214cf6a812c0f24312127c013ad3b2"
+  },
+  {
+   "ram_address": "0x1faeb00",
+   "bytes": "45040000000bfb01"
+  },
+  {
+   "ram_address": "0x1faebe0",
+   "bytes": "98040000e00bfb01"
+  },
+  {
+   "ram_address": "0x1fb0be0",
+   "bytes": "f2050000ffffffff"
+  },
+  {
+   "ram_address": "0x143c7b4",
+   "bytes": "000f70083e040000"
+  },
+  {
+   "ram_address": "0x1f77278",
+   "bytes": "f2050000"
+  },
+  {
+   "ram_address": "0x1f77280",
+   "bytes": "0f01000000000000"
+  },
+  {
+   "ram_address": "0x1f7728c",
+   "bytes": "f2050000"
+  },
+  {
+   "ram_address": "0x1f77294",
+   "bytes": "0f01000000000000"
+  },
+  {
+   "ram_address": "0x1f772a0",
+   "bytes": "f2050000"
+  },
+  {
+   "ram_address": "0x1f772a8",
+   "bytes": "0f01000000000000"
+  }
+ ]
+}

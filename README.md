@@ -15,6 +15,7 @@ windows/open_gate_5.7k.cmd: 5.7K open gate, 5760x3840, rear screen 3:2, C3 de-sq
 macos/open_gate_4k.command and macos/open_gate_5.7k.command: the same two, on a Mac.</p>
 <h3>Issues</h3>
 <ul>
+  <li><b>If you used 5.7K, 6.9K or a size beyond 5.7K from a kit before 2.5, clear one setting the camera saved</b> (taking the battery out does not): see "The saved 5.7K setting" below. With it, S&amp;Q in HD at 240 fps restarted a tester's FX30.</li>
   <li>5.7K does not currently play back in camera</li>
   <li><s>5.7K is still set at 100mbps, this will change in an update as it needs more</s></li>
   <li>5.7K is now set to 300mbps, 100mbps caused too much blocking. This is for X-AVC HS 24p NTSC currently. Image is now much cleaner.</li>
@@ -123,9 +124,30 @@ It is a fork of <a href="https://github.com/ma1co/fwtool.py">ma1co/fwtool.py</a>
 <p><b><a href="https://github.com/leogenot/sony-a7iv-feature-research">leogenot/sony-a7iv-feature-research</a></b><br />
 Documented the exact working service mode routine on the A7iv</p>
 
+## The saved 5.7K setting: clear it once (kit 2.5)
+
+**If this camera ever had 5.7K, 6.9K or a size beyond 5.7K from a kit before 2.5, do this once:**
+
+1. Take the battery out for 10 seconds, put it back, and switch on with the dial on stills.
+2. Run `windows/clear_5.7k_setting.cmd` or `macos/clear_5.7k_setting.command` (or `--clear-57k-setting`; in the desktop window it is "Clear the saved 5.7K setting").
+3. When it is done, unplug USB and switch the camera off **with the power switch**. Wait 10 seconds.
+4. To check: take the battery out for 10 seconds, switch on, and run it once more. It must say "nothing to do".
+
+**Why.** The step for these sizes in earlier kits set one byte that tells the camera how many scaler units to use. The camera saves that byte when you switch it off and loads it at every start, so **taking the battery out does not clear it**. With it left behind, a picture mode that runs on fewer scaler units can restart the camera: on a tester's FX30, **S&Q in HD at 240 fps** did ([the report](https://github.com/ArcaneLantern/fx30-open-gate-test/issues/31)). Setting the byte to 0 over USB and switching off with the power switch cured that FX30 on 17 December 2026.
+
+**What changed in kit 2.5.** The step now changes one instruction of the camera's own rule in memory instead, and writes nothing that the camera saves: taking the battery out undoes all of it. The clearing step writes 0 only if the byte reads 3, and nothing in any other case.
+
+**Emulated only.** Neither the new form of the step nor the clearing step has run on a camera yet. The earlier form of the 5.7K step recorded on an A7 IV. If a recording fails or the picture is wrong with kit 2.5, please say so and send the session folder.
+
+There is no put-back for 5.7K in this kit: taking the battery out returns the rest to stock, and the clearing step deals with this one byte. This kit has no Linux launchers, because its USB part supports Windows, macOS and Android only.
+
+**The phone app is older than this change.** `android/A7IV-OpenGate.apk` still uses the earlier step for the sizes above 4K and cannot clear the setting. Until a new app is published, use the computer launchers for those sizes, and clear the setting from a computer if you have used the app for them.
+
+The cause was found by [jeromykovatana](https://github.com/jeromykovatana).
+
 ## More modes and codecs (kit 2.0, 2026-12-01)
 
-Ported from the FX2 and A7C II kits and from the A7 IV's own private tests. **Everything in this section is built and emulated; none of it has run on an A7 IV except the 5.7K S-I steps** (S-I AVC at 24p, S-I as HEVC at 24p). Each option is also in the desktop window and in the phone app (Size, Recording format).
+Ported from the FX2 and A7C II kits and from the A7 IV's own private tests. **Everything in this section is built and emulated; none of it has run on an A7 IV except the 5.7K S-I steps** (S-I AVC at 24p, S-I as HEVC at 24p). Each option is also in the desktop window and in the phone app (Size, Recording format). Since kit 2.5 the 5.7K, 6.9K and larger states use a new form of one step that is emulated only (see the section above): "ran" below means the earlier form.
 
 | What | How | Status |
 |---|---|---|

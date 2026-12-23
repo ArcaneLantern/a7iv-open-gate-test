@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+# The saved 5.7K setting (kit 2.5): its cause was found by jeromykovatana (https://github.com/jeromykovatana; fx30-open-gate-test issue 31; see NOTICE).
 """Apply an open-gate state to a Sony A7 IV (firmware 6.02) for this power-on: 4K (3840x2560) or, with --real57,
 5.7K (5760x3840), or with --size 6912x2880 (6.9K, 2.4:1: the whole 3:2 sensor squeezed vertically) or, on PAL, one of
 five sizes beyond 5.7K up to 6528x4288, each with the rear screen at 3:2 and the C3 de-squeeze preview cycle (3:2 -> 2:1 -> 2.25:1 -> 2.4:1).
@@ -7,6 +8,7 @@ The MP4 headers say the file's real size, so editors open it at 3:2 without a re
 3840x2160 16:9). 5.7K is coded without B pictures (no duplicate frames); the camera does not play 5.7K files back.
 
 Temporary: memory only. A cold boot (battery out for 10 seconds) returns the camera to stock.
+Kits before 2.5 left one more saved byte behind after 5.7K, 6.9K or a size beyond 5.7K: --clear-57k-setting clears it.
 Run it through open_gate_4k.cmd or open_gate_5.7k.cmd, or on macOS through macos/open_gate_4k.command or
 macos/open_gate_5.7k.command; 6.9K and the sizes beyond 5.7K through open_gate_6.9k.cmd, open_gate_beyond_5.7k_pal.cmd, the desktop
 window or the app.
@@ -20,6 +22,9 @@ All the steps go to the camera in ONE USB connection (one_session.py): no unplug
     --lim28-off      high-ISO post-spatial limiter LIM28 off (combines with --nr-off or --nrs-off via nrslim28off_v1)
     --nr-off-only    apply only the noise reduction switch(es) (standalone; defaults to temporal + spatial)
     --nr-putback     put back the noise reduction switch(es) (level 17; defaults to temporal + spatial)
+    --clear-57k-setting  clear the scaler unit-count setting that the 5.7K, 6.9K and beyond-5.7K steps of kits before 2.5 left behind: it
+                 writes 0 only if the byte reads 3. The camera saves that setting, so switch off with the power switch afterwards.
+                 With it left behind, a mode that runs on fewer scaler units can restart the camera (S&Q HD 240 fps did on an FX30)
     --dsq-menu   one more step: Sony's De-Squeeze Display menu item in movie and stills (MENU > Display Option),
                  with 3:2, 2:1, 2.25:1, 2.39:1, 2.55:1 and 1.33V / 1.5V / 1.6V / 1.7V for a lens turned 90
                  degrees, on a custom key; one setting for both modes
@@ -62,7 +67,7 @@ LISTER = MAP / "camera_tests" / "CT1_usb_first_contact" / "ct1_stage2_service.py
 PRIVATE = MAP.parent / "camera_private"
 FIRMWARE = "6.02"
 KIT_NAME = "A7 IV open gate test kit"
-KIT_VERSION = "2.3"                              # shown by every launcher; the app's versionName goes with it
+KIT_VERSION = "2.5"                              # shown by every launcher; the app's versionName goes with it
 KIT_BUILD = "6c646ec3c117a5174a824716284af453"   # this kit's build id (also in ct1_common.py: every session manifest records it)
 CREDIT = ["%s %s (build %s) - Copyright (C) 2026 Arcane Lantern, https://github.com/ArcaneLantern" % (KIT_NAME, KIT_VERSION, KIT_BUILD),
           "GPL-3.0-only with additional terms (see NOTICE). No warranty: patching a camera is at your own risk."]
@@ -74,8 +79,8 @@ BASE = [
 PIC_57N = (5, "og57n_v1", "2ad88f667330657007d7666a0d88c651d77a7d9f6487b39c88640e85aac1f7b4", "level56", "the full-height picture, 5760x3840 out of the first scaler, the firmware's own column geometry")
 # 2026-11-20: the anamorphic-native 2.4:1 state for 1.6x lenses (file 6912x2880; F907). Two first-scaler variants for the same file.
 PIC_AN7008 = (5, "ogan7008_v1", "1a38d659b36173dfdbc8f064de324dfde68f0b21d13bdc62919f0e023be974a8", "level56", "the full-height picture, 7008x2920 out of the first scaler: every sensor column one to one, rows reduced 1.6 times")
-OUT_AN69 = (16, "ogan69cp_v1", "54f3225321135c6553fa273929502673237357fea9bf4c2c6c52103c61739eb8", "level1617",
-            "four scaler units, a buffer for the output picture (30.8 MB units) and its id in the size table, the output size 6912x2880")
+OUT_AN69 = (16, "ogan69cp_v2", "21f17a159ab32fe180be7d4bc0b776cd02275ebf8acf5059d8ee824ed5e0d91a", "level1617",
+            "four scaler units (one instruction of the coprocessor's rule; nothing the camera saves), a buffer for the output picture (30.8 MB units) and its id in the size table, the output size 6912x2880")
 ENC_AN69 = (19, "ogfile69_v1", "a3a6e068c53bc49adecfb48e55894c5310effdfa8fe0948123c03350165b32e0", "level1920",
             "the encoder side for 6912x2880: both cores, memory, XAVC HS 4K and XAVC S 4K")
 # 2026-12-01 (the owner: "add the 6.9K 2.4x vertical from the a7iv i was privately testing to all 3": the whole 3:2 sensor area squeezed vertically into
@@ -97,8 +102,8 @@ HEVC25 = (19, "hevc25_v1", "ac4b24cad1872c91be03a892a831109f82a15a4f87813bde7386
           "two instructions of the camera application's code: XAVC S 4K 25p 4:2:2 10-bit records HEVC (H.265) instead of AVC (record path and status path)")
 OUT_2560 = (16, "outsz2560_v1", "af755e0b5dc17586565947f49cc4be839d1cdef6dfd2db739b9123db53ab59d7", "level1617", "the output size 3840x2560")
 ENC_HS_S = (19, "ogfile2560_hs_s_v1", "7a354f584b36bc38309f8257cd04784c6d245d3de2ae8e4a96a7b3ca0a21a7a2", "level1920", "the encoder side for XAVC HS 4K and XAVC S 4K")
-OUT_57 = (16, "og57cp_v3", "eb14cbfff320dd8b23e5fd70326a115fc23350029e7dbe187b9979301dd6d599", "level1617",
-          "four scaler units, a buffer for the output picture (30.8 MB units) and its id in the size table, the output size 5760x3840")
+OUT_57 = (16, "og57cp_v4", "5d22f0cbfdcb536dfcb1ac2dcdb3b8de5965c7d3c6b1a10fa2b0a2b7e2ea6dae", "level1617",
+          "four scaler units (one instruction of the coprocessor's rule; nothing the camera saves), a buffer for the output picture (30.8 MB units) and its id in the size table, the output size 5760x3840")
 LCD_32 = (16, "lcdfill_v2", "1393e38434ac21b2f1050cde5534fb06feed459bd9c837e0d5d69a0a0bd2f22c", "level1617",
           "the rear screen at 3:2 with the focus frames: the squeezed live view stretched over the whole 3:2 panel (F791), and the frame "
           "tables set to that rectangle (v2; works on the camera, F968)")
@@ -203,8 +208,8 @@ PIC_S35SQ = (5, "og35sq_v1", "d9ad9728f4b388acc53c7fb2af568a4602b90fbba68a1fc0d0
 PIC_S35N = (5, "og35n_v1", "d79527c8f4f028cf2324414b71d9afcba1e86d77eb318c636d4e230c55172c86", "level56",
             "the Super 35 window made 3:2 (4672x3120 from sensor row 774, drive mode 0x821, a new sensor-register column), 4672x3120 out of the "
             "first scaler, one to one")
-UNITS2 = (16, "units2_v1", "8b773f08b551f8b8d95422a524ecf11802d614ab2ae771618bfe68100b87e152", "level1617",
-          "the unit-count setting to 0: two scaler units for 4K (the owner's camera comes up with four since 2026-11-19, F800)")
+UNITS2 = (16, "units0_v1", "6e26b1ab6c56f0c2c7fdc4f78e6282ef708eb196d425809e4069fd83bdd0207c", "level1617",
+          "the unit-count setting back to the camera's own 0, two scaler units for 4K (kits before 2.5 left it at 3, and the camera saves it)")
 # Test 0 of request 77 (the owner: "Build band test"; build/build_og_s35_band.py): the same sensor side, but the first crop takes the STOCK band
 # back out of the taller window, so everything after it is stock. One step, on a stock camera: the picture must look exactly like stock S35 4K.
 PIC_S35BAND = (5, "og35band_v1", "55401f055f384769e1459722e147267b669a769e86eb1de490f045b8b31c363f", "level56",
@@ -272,36 +277,36 @@ BEYOND = {
     '5760x4224': {
         "pic": (5, 'og5760x4224n880_v1', 'e4d933fea900e7f0e606eb2dddee1dbdbe13d90e0457cf12f84011553a00e51f', "level56",
                 "the full-height picture, 5760x4224 out of the first scaler, in drive mode 0x880 (camera set to PAL, 25p; pixel aspect 1.100)"),
-        "out": (16, 'og5760x4224cp_v1', '07da30c4a51a574890e1dd337df90466a6d5d7e1bcc8401a5cca723796171b26', "level1617",
-                "four scaler units, an output buffer for the larger picture and the output size 5760x4224"),
+        "out": (16, 'og5760x4224cp_v2', 'd71a1ae120f0e27920e1f6e242cf336d0b20ec6d2d9bf7358144c46ebe6c5ec4', "level1617",
+                "four scaler units (one instruction of the coprocessor's rule; nothing the camera saves), an output buffer for the larger picture and the output size 5760x4224"),
         "enc": (19, 'ogfile5760x4224_v1', '6792f9588e57d5caf769a619402c6849d6d5ce96a60b77094895bc86da690c4b', "level1920",
                 "the encoder side for 5760x4224 at 300 Mbps, I and P pictures only, and the MP4 headers saying 5760x4224")},
     '6144x3968': {
         "pic": (5, 'og6144x3968n880_v1', '1d05e419e9925f5599ab573af45504240025ddd38d8b05c22fb2607d155a2aae', "level56",
                 "the full-height picture, 6144x3968 out of the first scaler, in drive mode 0x880 (camera set to PAL, 25p; pixel aspect 0.969)"),
-        "out": (16, 'og6144x3968cp_v1', '09d6f463f768978bb22bec855aedc4ea6b3114e35c24af8a04f894a2643fa282', "level1617",
-                "four scaler units, an output buffer for the larger picture and the output size 6144x3968"),
+        "out": (16, 'og6144x3968cp_v2', '9e24445d6decbd35013d5b0f9a721142442d25a65831a66c27c8e8960517d763', "level1617",
+                "four scaler units (one instruction of the coprocessor's rule; nothing the camera saves), an output buffer for the larger picture and the output size 6144x3968"),
         "enc": (19, 'ogfile6144x3968_v1', '8a960593f90982c91d84111788d9ecc840c45310915a47b5773bb20bbd7c973d', "level1920",
                 "the encoder side for 6144x3968 at 300 Mbps, I and P pictures only, and the MP4 headers saying 6144x3968")},
     '6144x4096': {
         "pic": (5, 'og6144x4096n880_v1', '582f4d37a70917f3923d844a3020d59b3970e106ee1856bbf3aceb41a5888611', "level56",
                 "the full-height picture, 6144x4096 out of the first scaler, in drive mode 0x880 (camera set to PAL, 25p; pixel aspect 1.000)"),
-        "out": (16, 'og6144x4096cp_v1', '7bc0e6cccee89e4e655b598d5c5285dd02f6d76b89cf6ebfb506d23d0b3d4318', "level1617",
-                "four scaler units, an output buffer for the larger picture and the output size 6144x4096"),
+        "out": (16, 'og6144x4096cp_v2', 'd418b8f7793bf12e6cc1a8b5e2efc12d773e7c66b6bb0e92126e1eb29fc00449', "level1617",
+                "four scaler units (one instruction of the coprocessor's rule; nothing the camera saves), an output buffer for the larger picture and the output size 6144x4096"),
         "enc": (19, 'ogfile6144x4096_v1', '1825d687bbd65f7d1944acbe3447d941a0e1574009798e8f2aa090a2923ddb4b', "level1920",
                 "the encoder side for 6144x4096 at 300 Mbps, I and P pictures only, and the MP4 headers saying 6144x4096")},
     '6528x4224': {
         "pic": (5, 'og6528x4224n880_v1', '42334812835351d2a5f55fbe87b8f8468dd32e14a90006a13d9b82abeae0117d', "level56",
                 "the full-height picture, 6528x4224 out of the first scaler, in drive mode 0x880 (camera set to PAL, 25p; pixel aspect 0.971)"),
-        "out": (16, 'og6528x4224cp_v1', 'f3dd35c99fad8bce41af82ee5870e55912479b6224f9c0a259e51a45df04cbdb', "level1617",
-                "four scaler units, an output buffer for the larger picture and the output size 6528x4224"),
+        "out": (16, 'og6528x4224cp_v2', 'f4a38277b50050d3a06f2f520108663b05c66cf314fe39e263d3a87d52231956', "level1617",
+                "four scaler units (one instruction of the coprocessor's rule; nothing the camera saves), an output buffer for the larger picture and the output size 6528x4224"),
         "enc": (19, 'ogfile6528x4224_v1', '8e0078b7ccb8e5543783bdf1a1fb78c7ece1b6dc85162c4f19fd7109dfcf7af1', "level1920",
                 "the encoder side for 6528x4224 at 300 Mbps, I and P pictures only, and the MP4 headers saying 6528x4224")},
     '6528x4288': {
         "pic": (5, 'og6528x4288n880_v1', '515768c2f58bd26ad1cf442484b2d5aea5273d7f460620ba82a3e683a7f2664c', "level56",
                 "the full-height picture, 6528x4288 out of the first scaler, in drive mode 0x880 (camera set to PAL, 25p; pixel aspect 0.985)"),
-        "out": (16, 'og6528x4288cp_v1', '7a98a8c4ab2d62d1417bb3a8bff55ff10e8c723e17492198d6aacdcb552c3c24', "level1617",
-                "four scaler units, an output buffer for the larger picture and the output size 6528x4288"),
+        "out": (16, 'og6528x4288cp_v2', 'd49b7e5f9f271c92b77daf581b275f9447a8734f6b9ee195a755edfe5d369d7e', "level1617",
+                "four scaler units (one instruction of the coprocessor's rule; nothing the camera saves), an output buffer for the larger picture and the output size 6528x4288"),
         "enc": (19, 'ogfile6528x4288_v1', 'b782c7ac913fb99ddbe1776cba202b54d42c9ab3a8e25a5df8225382b5863dcb', "level1920",
                 "the encoder side for 6528x4288 at 300 Mbps, I and P pictures only, and the MP4 headers saying 6528x4288")},
 }
@@ -360,6 +365,19 @@ NR_SPATIAL_NOTES = ["Spatial step: the firmware's own developer switch for the s
                     "to off. Expect finer, sharper-looking grain and more chroma noise. It has not run on a camera: it may do",
                     "nothing (if the camera resets the switch) or spoil the picture. It also reaches photographs taken meanwhile.",
                     "Compare with a clip made without --spatial, so the two effects can be told apart."]
+# 2026-12-23: the 5.7K-family steps no longer write the unit-count setting (0x143c9b8). It lies in a block the camera saves at a switch-off and loads at
+# every start; with the 3 the earlier steps wrote, the rule that reads it ends in its FATAL for modes that run on fewer scaler units (S&Q in HD at
+# 240 fps restarted a tester's FX30; the cause found by jeromykovatana). The new steps change one instruction of the rule, in memory only.
+UNITS_NOTES = ["NEW FORM, NOT YET RUN ON A CAMERA (kit 2.5, emulated only): the four scaler units now come from one changed instruction in memory, not from a",
+               "setting that the camera saves. The earlier form recorded. If a recording fails or the picture is wrong, say so and send the session folder.",
+               "If this camera ever had 5.7K, 6.9K or a size beyond 5.7K from an earlier kit: run clear_5.7k_setting once (README, The saved 5.7K setting)."]
+for _key in ["real57", "size-6912x2880"] + ["beyond-" + s for s in BEYOND_SIZES]:
+    STATES[_key]["notes"] = STATES[_key]["notes"] + UNITS_NOTES
+CLEAR57_SAVE_STEPS = ["To make it stick (the camera writes this setting to its own storage when it is switched off, and loads it at every start):",
+                      "  1. Unplug the USB cable.",
+                      "  2. Switch the camera off with the POWER SWITCH. Do not take the battery out to switch it off: the old value would stay saved.",
+                      "  3. Wait 10 seconds with the switch at OFF.",
+                      "  4. To check: take the battery out for 10 seconds, put it back, switch on, and run this once more. It must say 'nothing to do'."]
 COLD_BOOT = "Cold boot the camera (power off, battery out for 10 seconds). That returns it to stock."
 
 
@@ -583,7 +601,7 @@ def one_session_modules():
     return c, R, osn
 
 
-def one_session_apply(steps, shown, family, clear):
+def one_session_apply(steps, shown, family, clear, first_hint="Step 1 only works straight after a cold boot with the dial on stills, before movie mode has been used."):
     """Every step in ONE USB session (one_session.py): one connection, no replug. Stops at the first step that is not done."""
     try:
         ready = wait_for_drive(first=True)
@@ -615,7 +633,7 @@ def one_session_apply(steps, shown, family, clear):
     else:
         say("Nothing of this apply was completed.")
         if n == 1:
-            say("Step 1 only works straight after a cold boot with the dial on stills, before movie mode has been used.")
+            say(first_hint)
         if n and n > 1:
             say("If the camera does not take a second library in one session, run this again after a cold boot with --replug.")
     raise SystemExit(1)
@@ -742,6 +760,41 @@ def big6_standalone(putback, argv):
     say("DONE: Big 6 step PUT BACK." if putback else "DONE: Big 6 step APPLIED (RAM only).")
     say("=" * 78)
     say("Unplug USB. A cold boot (battery out for 10 seconds) also restores stock.")
+
+
+def clear57_standalone(argv):
+    """--clear-57k-setting: the scaler unit-count setting back to the camera's own 0, only if it reads 3 (units0_v1, level 16: it refuses any other
+    value and writes nothing then). Ignores unrelated open-gate choices from the desktop window; respects --dry-run and --selftest."""
+    steps = [UNITS2]
+    if "--dry-run" in argv or "--selftest" in argv:
+        return offline("--dry-run" if "--dry-run" in argv else "--selftest", steps, one=True)
+    say("Clear the saved 5.7K setting (units0_v1) on the Sony A7 IV")
+    say("-" * 78)
+    say()
+    say("The 5.7K, 6.9K and beyond-5.7K steps of kits before 2.5 set one byte (how many scaler units the camera uses) that the camera SAVES when it")
+    say("is switched off. Taking the battery out does not clear it. With it left behind, a mode that runs on fewer scaler units can restart the")
+    say("camera: on a tester's FX30, S&Q in HD at 240 fps did.")
+    say()
+    say("  - This writes that one byte back to the camera's own 0, and only if it reads 3. If it is 0 already it says 'nothing to do'.")
+    say("  - Cold boot first (battery out for 10 seconds) if an open-gate state is applied: a 5.7K state of an earlier kit needs the byte.")
+    say("  - Dial on STILLS, USB Connection Mode: Mass Storage.")
+    say("  - Emulated; THIS STEP HAS NOT RUN ON A CAMERA YET. The same byte set to 0 over USB, then a switch-off with the power switch, cured that")
+    say("    FX30 (17 December 2026).")
+    say()
+    check_libraries(steps)
+    shown = input("Type the firmware version the camera shows (Menu > Setup > Version): ").strip()
+    if shown != FIRMWARE:
+        raise SystemExit("This is only for firmware %s. Nothing was sent." % FIRMWARE)
+    if input("Type YES to clear the setting on the camera: ").strip() != "YES":
+        raise SystemExit("Not confirmed. Nothing was sent.")
+    one_session_apply(steps, shown, "ALL", last_result_sha(), first_hint="The setting holds neither 3 nor the camera's own 0, or its surroundings are not as expected: "
+                      "nothing was written. Please send the session folder.")
+    say()
+    say("=" * 78)
+    say("DONE: the setting is at the camera's own value in memory (if the step said 'nothing to do', it was there already).")
+    say("=" * 78)
+    for line in CLEAR57_SAVE_STEPS:
+        say(line)
 
 
 def nr_standalone(putback, argv):
@@ -879,6 +932,8 @@ def main():
         if "--big6-only" in sys.argv[1:] and "--big6-putback" in sys.argv[1:]:
             raise SystemExit("--big6-only and --big6-putback do not go together. Nothing was sent.")
         return big6_standalone("--big6-putback" in sys.argv[1:], sys.argv[1:])
+    if "--clear-57k-setting" in sys.argv[1:]:
+        return clear57_standalone(sys.argv[1:])
     if "--nr-off-only" in sys.argv[1:] or "--nr-putback" in sys.argv[1:]:
         if "--nr-off-only" in sys.argv[1:] and "--nr-putback" in sys.argv[1:]:
             raise SystemExit("--nr-off-only and --nr-putback do not go together. Nothing was sent.")
@@ -906,8 +961,8 @@ def main():
     ap.add_argument("--old-lcd", action="store_true", help="use the rear-screen steps as they were before 2026-11-21 (lcdfill_v1, lcdcycle_v5: proven, but no focus frames on the rear screen, F966)")
     ap.add_argument("--rate100", action="store_true", help="5.7K: the encoder step as it was before 2026-11-21 (ogfile57_v1): the menu's own bit rate, at most 100 Mbps, instead of 300 Mbps on the 100M settings (B pictures and the MP4 header size as then)")
     ap.add_argument("--no-meta", action="store_true", help="the encoder step without the MP4 header size (before 2026-11-24): the headers say 3840x2160 as the camera's own (4K: ogfile2560_hs_s_v1; 5.7K: ogfile57r300m1_v3)")
-    ap.add_argument("--two-units", action="store_true", help="with --test s35-2560 or s35-band: one more step, units2_v1, so that 4K runs on two scaler "
-                                                             "units (the owner's camera comes up with four since 2026-11-19, F800); a test of the slow 60p timer")
+    ap.add_argument("--two-units", action="store_true", help="with --test s35-2560 or s35-band: one more step, units0_v1, so that 4K runs on two scaler "
+                                                             "units (kits before 2.5 left the setting at four, and the camera saves it); a test of the slow 60p timer")
     ap.add_argument("--no-cycle", action="store_true", help="leave out the C3 anamorphic preview cycle (step 6): C3 keeps its own function in movie mode")
     ap.add_argument("--no-lcd32", action="store_true", help="leave out the rear-screen step: live view squeezed in a 16:9 letterbox, as before 2026-11-19")
     ap.add_argument("--nr-off", action="store_true", help="switch the camera's movie noise reduction off (temporal and spatial): two more steps at "
@@ -917,6 +972,8 @@ def main():
     ap.add_argument("--lim28-off", action="store_true", help="switch high-ISO limiter LIM28 off (S_LIM28_ONOFF 0x1a3918b; combines with --nr-off or --nrs-off via nrslim28off_v1)")
     ap.add_argument("--nr-off-only", action="store_true", help="apply only the noise reduction switch(es) (standalone; defaults to temporal + spatial)")
     ap.add_argument("--nr-putback", action="store_true", help="put back the noise reduction switch(es) (level 17; defaults to temporal + spatial)")
+    ap.add_argument("--clear-57k-setting", action="store_true", help="clear the saved scaler unit-count setting that the 5.7K, 6.9K and beyond-5.7K steps of "
+                                                                     "kits before 2.5 left behind (writes 0 only if it reads 3); then switch off with the power switch")
     ap.add_argument("--nr-on", action="store_true", help="keep the camera's noise reduction (no question)")
     ap.add_argument("--dsq-menu", action="store_true", help="one more step at the end: the De-Squeeze Display menu item (MENU > Display Option, "
                                                             "movie and stills) with 3:2, 2:1, 2.25:1, 2.39:1, 2.55:1, 1.33V, 1.5V, 1.6V, 1.7V and a "

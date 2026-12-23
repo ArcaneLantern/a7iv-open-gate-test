@@ -1,11 +1,11 @@
 {
  "format": 1,
  "kit": "A7 IV",
- "title": "A7 IV open gate (kit 2.3)",
- "version": "2.3",
+ "title": "A7 IV open gate (kit 2.5)",
+ "version": "2.5",
  "kit_name": "A7 IV open gate test kit",
  "kit_build": "6c646ec3c117a5174a824716284af453",
- "contributors": "leogenot (macOS launchers and USB takeover), Maximapple (dead/hot-pixel fix, IBIS Roll Lock), jeromykovatana (JIRITSU mount fallback)",
+ "contributors": "leogenot (macOS launchers and USB takeover), Maximapple (dead/hot-pixel fix, IBIS Roll Lock), jeromykovatana (JIRITSU mount fallback, the cause of the saved 5.7K setting)",
  "subtitle": "Firmware 6.02 · memory only: a cold boot (battery out for 10 seconds) returns the camera to stock",
  "apply": "windows/tools/camera_tests/CT6_memory_read_check/open_gate_apply.py",
  "sessions": "windows/camera_private",
@@ -28,7 +28,7 @@
    "args": [
     "--real57"
    ],
-   "text": "5.7K open gate for the Sony A7 IV (firmware 6.02): 5760x3840 at 300 Mbps (use a fast card; --rate100 for the menu's bit rate), no B pictures (no duplicate frames), file headers 5760x3840 (no remux needed; no in-camera playback), rear screen 3:2 with focus frames, C3 de-squeeze cycle 3:2 / 2:1 / 2.25:1 / 2.4:1."
+   "text": "NEW FORM since kit 2.5, not yet run on a camera (the earlier form recorded; it left a setting the camera saves). 5.7K open gate for the Sony A7 IV (firmware 6.02): 5760x3840 at 300 Mbps (use a fast card; --rate100 for the menu's bit rate), no B pictures (no duplicate frames), file headers 5760x3840 (no remux needed; no in-camera playback), rear screen 3:2 with focus frames, C3 de-squeeze cycle 3:2 / 2:1 / 2.25:1 / 2.4:1."
   },
   {
    "name": "6.9K open gate (6912 x 2880, 2.4:1, squeezed vertically)",
@@ -137,6 +137,13 @@
     "--lim28-off"
    ],
    "text": "Put back spatial CamNrs + high-ISO limiter LIM28 (nrslim28off_v1) and temporal 3DNR (nrvoff_v1) to stock 0x00 bytes via level-17 helpers."
+  },
+  {
+   "name": "Clear the saved 5.7K setting",
+   "args": [
+    "--clear-57k-setting"
+   ],
+   "text": "For a camera that ever had 5.7K, 6.9K or a size beyond 5.7K from a kit before 2.5: those steps set one byte that the camera SAVES, so taking the battery out does not clear it, and with it S&Q in HD at 240 fps restarted a tester's FX30. This writes 0 only if the byte reads 3. Then switch the camera off with the POWER SWITCH and wait 10 seconds. Emulated; not yet run on a camera."
   },
   {
    "name": "4-Axis Anamorphic IBIS Roll Lock (RAM-only)",

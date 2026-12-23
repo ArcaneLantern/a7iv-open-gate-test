@@ -1,0 +1,41 @@
+{
+ "design": "units0_v1",
+ "build": "a7iv_602",
+ "title": "The saved scaler unit-count byte back to the camera's own 0, where an earlier 5.7K step left a 3",
+ "kind": "ram_words",
+ "generated_by": "build/build_og57cp_volatile.py",
+ "split_rule": "0x430d5c",
+ "levels": [
+  16
+ ],
+ "status": "built; emulated only",
+ "sites": [
+  {
+   "ram_address": "0x143c9b8",
+   "old": "03000000",
+   "new": "00000000"
+  }
+ ],
+ "guards": [
+  {
+   "ram_address": "0x143c9b0",
+   "bytes": "0000000000000000"
+  },
+  {
+   "ram_address": "0x143c9bc",
+   "bytes": "00000000"
+  },
+  {
+   "ram_address": "0x430d7c",
+   "bytes": "11e0890709d10121a94011f00c0f06d0"
+  },
+  {
+   "ram_address": "0x430d90",
+   "bytes": "08bf042105e0042103e00121062c08bf"
+  },
+  {
+   "ram_address": "0x430da0",
+   "bytes": "02214cf6a812c0f24312127c013ad3b2"
+  }
+ ]
+}

@@ -69,7 +69,10 @@ additional terms above cover Arcane Lantern's material. Thank you to:
                           Roll Lock (ibisroll_a7iv_v1, contrib/a7iv/ibisroll),
                           their tests and launchers, and keeping the device
                           serial number out of the session log
-  jeromykovatana          the JIRITSU_MOUNT fallback (tests/test_service_mount.py)
+  jeromykovatana          the JIRITSU_MOUNT fallback (tests/test_service_mount.py),
+                          and finding why the 5.7K step's scaler unit-count
+                          setting outlives a battery pull and can restart the
+                          camera (fx30-open-gate-test issue 31)
 
 Their work is credited in the git history and in the files they wrote.
 

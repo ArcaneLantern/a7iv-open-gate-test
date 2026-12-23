@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+# The saved 5.7K setting (kit 2.5): its cause was found by jeromykovatana (https://github.com/jeromykovatana; fx30-open-gate-test issue 31; see NOTICE).
 """One step of the open-gate apply: send one pinned helper library to the camera in service mode, let it run, fetch its
 result, remove it. Called by open_gate_apply.py; every packet is checked against a fixed list before it is sent.
 """
@@ -190,49 +191,54 @@ DESIGN_LIBS = {"fhband_v1": {5: ("libJit_level5_fhband_v1.so", "982d2ea9d8916246
                # planes went into units of 13,271,040 bytes: the sequence takes its output buffer id from the table, not from the size (F704).
                # og57cp_v3 = v2 with id 0x43f on key 0x5f2 (30.8 MB, three to a 0x39 block) instead of 0x6a3, whose units take a 0x2f block that the
                # recording needs for id 0x60c (F707, F708; the firmware's allocator: evidence/hardware/dmm_server_id_0x43f_keys_compared.json).
-               "og57cp_v3": {16: ("libJit_level16_og57cp_v3.so", "eb14cbfff320dd8b23e5fd70326a115fc23350029e7dbe187b9979301dd6d599"),
-                             17: ("libJit_level17_og57cp_v3.so", "5cf92e5debd2400bc9440e5859436394f8fccbc90c290a1a8e9f75a407fe8a32")},
+               # og57cp_v4 (2026-12-23) = v3 without the unit-count setting 0x143c9b8 = 3. That byte lies in a block the camera saves at a switch-off (item
+               # 0x30072) and loads at every start, so it outlived a battery pull, and with 3 the rule that reads it ends in its FATAL for modes that run on
+               # fewer units (cause found by jeromykovatana on the FX30). v4 changes one instruction of that rule instead (0x430d8c, cmp r4,#5 to cmp r0,#1):
+               # four units for a movie in full-frame 4K, everything else as in the file. The same for the v2 steps of 6.9K and of the sizes beyond 5.7K.
+               # Emulated only; v3, which it replaces here, is the one that recorded on a camera.
+               "og57cp_v4": {16: ("libJit_level16_og57cp_v4.so", "5d22f0cbfdcb536dfcb1ac2dcdb3b8de5965c7d3c6b1a10fa2b0a2b7e2ea6dae"),
+                             17: ("libJit_level17_og57cp_v4.so", "73032aeb17547d39f51c576da9d45394b26d9320363a62a65db53fd4993bd271")},
                # 2026-12-01 (session BEYOND; build/build_og_beyond57k.py, modding/OGBEYOND57K_PORT.md): open gate beyond 5.7K on a camera set to PAL, the five sizes of
                # the FX2's pull request 18 (5760x4224, 6144x3968, 6144x4096, 6528x4224, 6528x4288). Each size = sensor step (levels 5/6/8: og57n880_v1's cells and
-               # stored record with the size's two first-stage records, drive mode 0x880), output step (levels 16/17: og57cp_v3 with the size and, from 6144x4096
+               # stored record with the size's two first-stage records, drive mode 0x880), output step (levels 16/17: og57cp_v4 with the size and, from 6144x4096
                # up, the three key-0x5f2 output units enlarged) and encoder step (levels 18/19/20: ogfile57r300m1_v4 at the size). Not run on an A7 IV.
                "og5760x4224n880_v1": {5: ("libJit_level5_og5760x4224n880_v1.so", "e4d933fea900e7f0e606eb2dddee1dbdbe13d90e0457cf12f84011553a00e51f"),
                                       6: ("libJit_level6_og5760x4224n880_v1.so", "9747807088ad476a276d46759753c0a8bec6a04823422642d81b68fda022f26f"),
                                       8: ("libJit_level8_og5760x4224n880_v1.so", "297151d47af797130e5e1215b7988aa1ebbb562da7738ebbed5679c53e174a6f")},
-               "og5760x4224cp_v1": {16: ("libJit_level16_og5760x4224cp_v1.so", "07da30c4a51a574890e1dd337df90466a6d5d7e1bcc8401a5cca723796171b26"),
-                                    17: ("libJit_level17_og5760x4224cp_v1.so", "9f49bd6b8c509d7d395ca223ab445504fdff711f156a2a9566406ca3ce2e7271")},
+               "og5760x4224cp_v2": {16: ("libJit_level16_og5760x4224cp_v2.so", "d71a1ae120f0e27920e1f6e242cf336d0b20ec6d2d9bf7358144c46ebe6c5ec4"),
+                                    17: ("libJit_level17_og5760x4224cp_v2.so", "94d4d960147bbac97c26b3346b25df9c2fcd60f3f76c92a01327a69ce4b9c20a")},
                "ogfile5760x4224_v1": {18: ("libJit_level18_ogfile5760x4224_v1.so", "4b9f1418bf0a564c6cd2931b2ca587ce9d843ce6d103f8dc508356efa3b6a7b8"),
                                       19: ("libJit_level19_ogfile5760x4224_v1.so", "6792f9588e57d5caf769a619402c6849d6d5ce96a60b77094895bc86da690c4b"),
                                       20: ("libJit_level20_ogfile5760x4224_v1.so", "7f2ec5bd4ba29232153a09c2ea1a8b976bd8b7e0bee64f34b584118b91ef5d7b")},
                "og6144x3968n880_v1": {5: ("libJit_level5_og6144x3968n880_v1.so", "1d05e419e9925f5599ab573af45504240025ddd38d8b05c22fb2607d155a2aae"),
                                       6: ("libJit_level6_og6144x3968n880_v1.so", "1efcf14bc8331e8205cd8a26b41a3132d23e64d084a80931473070674dd0b718"),
                                       8: ("libJit_level8_og6144x3968n880_v1.so", "42bd90b9962a8a2218773b72da0246d3a724544ef93dc82655b9ee5ed769d415")},
-               "og6144x3968cp_v1": {16: ("libJit_level16_og6144x3968cp_v1.so", "09d6f463f768978bb22bec855aedc4ea6b3114e35c24af8a04f894a2643fa282"),
-                                    17: ("libJit_level17_og6144x3968cp_v1.so", "26f04fac17918ebf6b3948d9160a07f3fa64b4372050fd2415aef1b06b2a6b44")},
+               "og6144x3968cp_v2": {16: ("libJit_level16_og6144x3968cp_v2.so", "9e24445d6decbd35013d5b0f9a721142442d25a65831a66c27c8e8960517d763"),
+                                    17: ("libJit_level17_og6144x3968cp_v2.so", "24c5afcd23a73074abdf434f1f0274f9394c92715b1900bebdd497f4b792b735")},
                "ogfile6144x3968_v1": {18: ("libJit_level18_ogfile6144x3968_v1.so", "7f336584d4304b775af340f0b7811bc1a76b1dd6c9ad4c27bffac6971b356a43"),
                                       19: ("libJit_level19_ogfile6144x3968_v1.so", "8a960593f90982c91d84111788d9ecc840c45310915a47b5773bb20bbd7c973d"),
                                       20: ("libJit_level20_ogfile6144x3968_v1.so", "ed5da8a370ca93599b4966abd6df0b7f1b695064778cd813fc31f33c75cc0cda")},
                "og6144x4096n880_v1": {5: ("libJit_level5_og6144x4096n880_v1.so", "582f4d37a70917f3923d844a3020d59b3970e106ee1856bbf3aceb41a5888611"),
                                       6: ("libJit_level6_og6144x4096n880_v1.so", "854d7c906decbec2b95a406086f001173537d442eee2aa59ae10c8cd73e6b481"),
                                       8: ("libJit_level8_og6144x4096n880_v1.so", "8d12d0f5497496b06f92db32551ca7f839577f1532f8e8967c1da1157625b5e6")},
-               "og6144x4096cp_v1": {16: ("libJit_level16_og6144x4096cp_v1.so", "7bc0e6cccee89e4e655b598d5c5285dd02f6d76b89cf6ebfb506d23d0b3d4318"),
-                                    17: ("libJit_level17_og6144x4096cp_v1.so", "00724184e2f073cdaf602c8d3ebf1751396eb6d51175d24c6a483301f78a1aee")},
+               "og6144x4096cp_v2": {16: ("libJit_level16_og6144x4096cp_v2.so", "d418b8f7793bf12e6cc1a8b5e2efc12d773e7c66b6bb0e92126e1eb29fc00449"),
+                                    17: ("libJit_level17_og6144x4096cp_v2.so", "9db9cfca4fca3e1880db4de3fbc718266cd69e9ab221b1e802f8af2a4f0ede27")},
                "ogfile6144x4096_v1": {18: ("libJit_level18_ogfile6144x4096_v1.so", "b7a6b1a056a3a4d40396099ca9672ba7112a488a37f8fbc993f858a32701b27f"),
                                       19: ("libJit_level19_ogfile6144x4096_v1.so", "1825d687bbd65f7d1944acbe3447d941a0e1574009798e8f2aa090a2923ddb4b"),
                                       20: ("libJit_level20_ogfile6144x4096_v1.so", "63f09facd1f3ea41ada252566f5d988ce25f71dc714b4599e145d56281317453")},
                "og6528x4224n880_v1": {5: ("libJit_level5_og6528x4224n880_v1.so", "42334812835351d2a5f55fbe87b8f8468dd32e14a90006a13d9b82abeae0117d"),
                                       6: ("libJit_level6_og6528x4224n880_v1.so", "dd1fa1bbc8f681e4a55460ca4d56b57137032f8772895ef54edb5d20cd8cf021"),
                                       8: ("libJit_level8_og6528x4224n880_v1.so", "3333e4557871d2c2b243333199469a185ba0ccb37d785ff87f20f4c57f8195af")},
-               "og6528x4224cp_v1": {16: ("libJit_level16_og6528x4224cp_v1.so", "f3dd35c99fad8bce41af82ee5870e55912479b6224f9c0a259e51a45df04cbdb"),
-                                    17: ("libJit_level17_og6528x4224cp_v1.so", "927625852de94a122b75754dbad598b5ae60ff8420d4ba94fedfef247d464abe")},
+               "og6528x4224cp_v2": {16: ("libJit_level16_og6528x4224cp_v2.so", "f4a38277b50050d3a06f2f520108663b05c66cf314fe39e263d3a87d52231956"),
+                                    17: ("libJit_level17_og6528x4224cp_v2.so", "86eb4345cc62a7cc61e3d29a1babbee19138fb2e00f454a1e590a3a66648aee3")},
                "ogfile6528x4224_v1": {18: ("libJit_level18_ogfile6528x4224_v1.so", "e25a46a10e94fd009a6b39648b097fbc4b9918deb8f94874657106584c18ee68"),
                                       19: ("libJit_level19_ogfile6528x4224_v1.so", "8e0078b7ccb8e5543783bdf1a1fb78c7ece1b6dc85162c4f19fd7109dfcf7af1"),
                                       20: ("libJit_level20_ogfile6528x4224_v1.so", "1651afa59bbdb9380a319e2297fbb080677b58dffbdba19737c811a79de0c0c8")},
                "og6528x4288n880_v1": {5: ("libJit_level5_og6528x4288n880_v1.so", "515768c2f58bd26ad1cf442484b2d5aea5273d7f460620ba82a3e683a7f2664c"),
                                       6: ("libJit_level6_og6528x4288n880_v1.so", "d3b6f41a4c2a3ba3384e4f1ffdcda8a443b5930a8078265cf6bc47610bbf4f18"),
                                       8: ("libJit_level8_og6528x4288n880_v1.so", "59e040cceeb1dd453d380892ee1690a7422ed0851fc013940fa497cb3fead60d")},
-               "og6528x4288cp_v1": {16: ("libJit_level16_og6528x4288cp_v1.so", "7a98a8c4ab2d62d1417bb3a8bff55ff10e8c723e17492198d6aacdcb552c3c24"),
-                                    17: ("libJit_level17_og6528x4288cp_v1.so", "6710b2d264d016ebf408403dbabd4e7ddaae24373be751a7579bc3b3118d0e7a")},
+               "og6528x4288cp_v2": {16: ("libJit_level16_og6528x4288cp_v2.so", "d49b7e5f9f271c92b77daf581b275f9447a8734f6b9ee195a755edfe5d369d7e"),
+                                    17: ("libJit_level17_og6528x4288cp_v2.so", "a57d1c7eb8852664cbcbdf582f293f66d4efcc19c219610c6a01cf1150e79401")},
                "ogfile6528x4288_v1": {18: ("libJit_level18_ogfile6528x4288_v1.so", "f8bc989dcea5d14a82272ec75681d67d60442974fc7308e92f2b208c10dbf2d4"),
                                       19: ("libJit_level19_ogfile6528x4288_v1.so", "b782c7ac913fb99ddbe1776cba202b54d42c9ab3a8e25a5df8225382b5863dcb"),
                                       20: ("libJit_level20_ogfile6528x4288_v1.so", "e461e1de95d9c97f558285626b5711dbc71b13f8d22b945eebbe77e08932773a")},
@@ -246,21 +252,21 @@ DESIGN_LIBS = {"fhband_v1": {5: ("libJit_level5_fhband_v1.so", "982d2ea9d8916246
                # entries below the counts: 7 words, 12 guards; the same as the trial's file in all 63 cases with those bytes random. Not run.
                "dmmslot8_v2": {16: ("libJit_level16_dmmslot8_v2.so", "92a5607039bd5daf108e1222249f09601f7a6f09445fb3570eb6b412eb890014"),
                                17: ("libJit_level17_dmmslot8_v2.so", "c4cff4092df28fafd93e0f28cc70012ebe1c0029e6e71d8bf733578ead56e313")},
-               # ogan69cp_v1 (2026-11-20) = og57cp_v3 with the output size 6912x2880 (2.4:1) instead of 5760x3840: the same four units, id 0x43f and
+               # ogan69cp_v2 (v1 2026-11-20) = og57cp_v4 with the output size 6912x2880 (2.4:1) instead of 5760x3840: the same four units, id 0x43f and
                # 30.8 MB units (the plane is smaller: 24.9 MB). 7008 wide is refused by the four-unit division (multiples of 128 only).
-               "ogan69cp_v1": {16: ("libJit_level16_ogan69cp_v1.so", "54f3225321135c6553fa273929502673237357fea9bf4c2c6c52103c61739eb8"),
-                               17: ("libJit_level17_ogan69cp_v1.so", "e22bac5119a433b6af51b33003966e405d4d4b13f805f8daf7b4dc63e7bb56a9")},
+               "ogan69cp_v2": {16: ("libJit_level16_ogan69cp_v2.so", "21f17a159ab32fe180be7d4bc0b776cd02275ebf8acf5059d8ee824ed5e0d91a"),
+                               17: ("libJit_level17_ogan69cp_v2.so", "4e8600bc67b7ef674038a74cf42e7c6dc72f8bcddc3c27903fe6fd65ed230539")},
                # og35cp_v1 (2026-11-26, Super 35 native 4672x3120): og57cp_v3's output buffer (id 0x43f on 30.8 MB units) and its id in the size
                # table, the output size 4672x3120, and the stock TWO scaler units (the division job takes 4672 one to one with two, not four).
                "og35cp_v1": {16: ("libJit_level16_og35cp_v1.so", "5b8566744421162420d1ade541d7dbe1204b7701dbf94d1374026c1bc9ba1dfe"),
                              17: ("libJit_level17_og35cp_v1.so", "75d34d996626c0dbf2482a9824c214250b1d755ae102b5eb2da191e18386ce02")},
                # og35cp_v2 (2026-11-26): v1 was refused on the camera before any write (it guarded the unit-count setting 0x143c9b8 as 0; the owner's
                # camera holds 3 after every cold boot since 2026-11-19, F800). v2 writes it 3 -> 0 (two units: four refuse 4672 one to one).
-               # units2_v1: that one word alone, a diagnostic step for the S35 3840x2560 and band tests (--two-units).
+               # units0_v1: that one word alone, 3 to the camera's own 0, guarded by the rule's code as well (units2_v1, 2026-11-27, without that): --two-units (S35 tests) and, since 2026-12-23, --clear-57k-setting. The 3 was
+               # never the camera's own: earlier kits' 5.7K step left it. No level 17 here: it would write the 3 again.
                "og35cp_v2": {16: ("libJit_level16_og35cp_v2.so", "532a7bbc13e7e53c80879ac6ecb78f51e8932657f66174c15550dbe76107c7e5"),
                              17: ("libJit_level17_og35cp_v2.so", "f636eebfdeee65863945f7e1de46df18d783d4c54b419f9a855f909524e99b55")},
-               "units2_v1": {16: ("libJit_level16_units2_v1.so", "8b773f08b551f8b8d95422a524ecf11802d614ab2ae771618bfe68100b87e152"),
-                             17: ("libJit_level17_units2_v1.so", "534abf799dca661ccb2d7d7c7d22fb836debc955de93b0c603fb563cd658279b")},
+               "units0_v1": {16: ("libJit_level16_units0_v1.so", "6e26b1ab6c56f0c2c7fdc4f78e6282ef708eb196d425809e4069fd83bdd0207c")},
                "og57cp_v2": {16: ("libJit_level16_og57cp_v2.so", "276666af4d51f5bc9591106908f747bfa3d384021ba59c9aaa52511847c0af7f"),
                              17: ("libJit_level17_og57cp_v2.so", "328670b4352a08f7eec7828297b6afeb3307a354a9b2844ecfb4150d9b21fd95")},
                # lcdfill_v1: the rear screen at 3:2 in movie mode. One word of VDF's fit-mode table in the loaded image (0x1e4bcc, 16:9 picture on the
@@ -2518,7 +2524,7 @@ def main():
     parser.add_argument("--level", type=int, choices=sorted(set(LIBS) | {13, 14, 16, 17, 18, 19, 20, 23, 24, 25, 31, 32, 36, 37, 38, 40}), default=1, help="which pinned build to use (default 1)")
     parser.add_argument("--design", choices=["og4k_data_v1"] + sorted(DESIGN_LIBS), default="og4k_data_v1",
                         help="for levels 5, 6 and 8: whose site table (default og4k_data_v1); for levels 13 and 14: dmmwb4080_v1 or dmmwb4688_v1; "
-                             "for levels 16 and 17: outsz2560_v1, og2560e4_v1, og57cp_v1, og57cp_v2, og57cp_v3, dmmslot8_v1, dmmslot8_v2 or lcdfill_v1; for level 18: ogfile2560_hs_v1, ogfile2560_s_v1, ogfile2560_hs_s_v1, ogfile2560_hs_s_v2, ogfile57_v1, ogfile57r300_v1, ogfile57r300m1_v1, ogfile57r300m1_v2, ogfile57r300m1_v3, ogfile57r300m1_v4, ogfilesi2560_v1, ogfilesi57_v1, ogfilesih57_v1, ogfilesih57p1_v1, ogfilesih57p2_v1, ogfilesih57p3_v1 or ogfilesih2560p1_v1; "
+                             "for levels 16 and 17: outsz2560_v1, og2560e4_v1, og57cp_v1, og57cp_v2, og57cp_v4, units0_v1, dmmslot8_v1, dmmslot8_v2 or lcdfill_v1; for level 18: ogfile2560_hs_v1, ogfile2560_s_v1, ogfile2560_hs_s_v1, ogfile2560_hs_s_v2, ogfile57_v1, ogfile57r300_v1, ogfile57r300m1_v1, ogfile57r300m1_v2, ogfile57r300m1_v3, ogfile57r300m1_v4, ogfilesi2560_v1, ogfilesi57_v1, ogfilesih57_v1, ogfilesih57p1_v1, ogfilesih57p2_v1, ogfilesih57p3_v1 or ogfilesih2560p1_v1; "
                              "for levels 19 and 20: ogfile2560_hs_v1, ogfile2560_hs_s_v1, ogfile2560_hs_s_v2, ogfile57_v1, ogfile57r300_v1, ogfile57r300m1_v1, ogfile57r300m1_v2, ogfile57r300m1_v3, ogfile57r300m1_v4, "
                              "ogfilesi2560_v1, ogfilesi57_v1, ogfilesih57_v1, ogfilesih57p1_v1, ogfilesih57p2_v1, ogfilesih57p3_v1 or ogfilesih2560p1_v1 (the XAVC S-I 4K step, after the state's own), ogfilesh25_v1 (XAVC S 4K 4:2:2 as HEVC, after the state's own); "
                              "for levels 36, 37 and 38: big6_v1 (Sony's HOME custom-key function on movie keys: the Big 6 Home Screen), "

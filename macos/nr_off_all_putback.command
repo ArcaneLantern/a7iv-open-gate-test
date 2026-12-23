@@ -3,7 +3,7 @@
 # Sony A7 IV (firmware 6.02): put back spatial CamNrs + high-ISO limiter LIM28 (nrslim28off_v1) and temporal 3DNR (nrvoff_v1) via level-17 helpers.
 # Then do the saving sequence it prints: the camera saved the temporal switch, a cold boot alone does not restore it.
 # nr_restore_stock puts back every noise reduction switch at once (chroma too).
-VERSION="2.4"
+VERSION="2.5"
 printf '\033]0;%s\007' "A7 IV put back noise reduction + LIM28 - kit $VERSION"
 echo "==== A7 IV put back noise reduction + LIM28, kit $VERSION ===="
 echo "A7 IV open gate test kit $VERSION (build 6c646ec3c117a5174a824716284af453) - Copyright (C) 2026 Arcane Lantern, https://github.com/ArcaneLantern"
