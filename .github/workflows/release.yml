@@ -1,0 +1,507 @@
+name: Build & Release
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'android/**'
+      - 'desktop/**'
+      - 'windows/**'
+      - 'macos/**'
+      - '.github/workflows/release.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'android/**'
+      - 'desktop/**'
+      - 'windows/**'
+      - 'macos/**'
+      - '.github/workflows/release.yml'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Optional release tag (defaults to v<versionName> from the APK)'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-and-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  android:
+    name: Validate Android APK
+    runs-on: ubuntu-latest
+    outputs:
+      apk_name: ${{ steps.inspect.outputs.apk_name }}
+      app_label: ${{ steps.inspect.outputs.app_label }}
+      package_name: ${{ steps.inspect.outputs.package_name }}
+      version_name: ${{ steps.inspect.outputs.version_name }}
+      version_code: ${{ steps.inspect.outputs.version_code }}
+      min_sdk: ${{ steps.inspect.outputs.min_sdk }}
+      target_sdk: ${{ steps.inspect.outputs.target_sdk }}
+      sha256: ${{ steps.inspect.outputs.sha256 }}
+      size_human: ${{ steps.inspect.outputs.size_human }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Validate APK and extract metadata
+        id: inspect
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          shopt -s nullglob
+          apks=(android/*.apk)
+          if [ "${#apks[@]}" -eq 0 ]; then
+            echo "::error::No APK file found in android/*.apk"
+            exit 1
+          fi
+          if [ "${#apks[@]}" -gt 1 ]; then
+            echo "::error::Expected a single APK in android/, found ${#apks[@]}: ${apks[*]}"
+            exit 1
+          fi
+
+          apk_path="${apks[0]}"
+          apk_name="$(basename "$apk_path")"
+          echo "Found APK: ${apk_path}"
+
+          # Verify ZIP/APK archive integrity
+          unzip -tq "$apk_path"
+
+          # Locate Android build-tools (pre-installed on GitHub-hosted Ubuntu runners)
+          android_sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          build_tools_dir=""
+          if [ -d "${android_sdk}/build-tools" ]; then
+            build_tools_dir="$(find "${android_sdk}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          fi
+
+          package_name=""
+          version_name=""
+          version_code=""
+          min_sdk=""
+          target_sdk=""
+          app_label=""
+
+          if [ -n "$build_tools_dir" ] && [ -x "${build_tools_dir}/apksigner" ]; then
+            echo "Verifying APK signature with ${build_tools_dir}/apksigner..."
+            "${build_tools_dir}/apksigner" verify --print-certs "$apk_path"
+          else
+            echo "::warning::apksigner not found; skipping signature verification"
+          fi
+
+          if [ -n "$build_tools_dir" ] && [ -x "${build_tools_dir}/aapt2" ]; then
+            badging="$("${build_tools_dir}/aapt2" dump badging "$apk_path")"
+            pkg_line="$(printf '%s\n' "$badging" | grep -m1 '^package:' || true)"
+            package_name="$(printf '%s\n' "$pkg_line" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")"
+            version_code="$(printf '%s\n' "$pkg_line" | sed -n "s/.* versionCode='\([^']*\)'.*/\1/p")"
+            version_name="$(printf '%s\n' "$pkg_line" | sed -n "s/.* versionName='\([^']*\)'.*/\1/p")"
+            min_sdk="$(printf '%s\n' "$badging" | sed -nE "s/^(minSdkVersion|sdkVersion):'([^']*)'.*/\2/p" | head -n 1)"
+            target_sdk="$(printf '%s\n' "$badging" | sed -n "s/^targetSdkVersion:'\([^']*\)'.*/\1/p" | head -n 1)"
+            app_label="$(printf '%s\n' "$badging" | sed -n "s/^application-label:'\([^']*\)'.*/\1/p" | head -n 1)"
+          else
+            echo "::warning::aapt2 not found; APK manifest metadata will be omitted"
+          fi
+
+          size_bytes="$(stat -c '%s' "$apk_path")"
+          size_human="$(numfmt --to=iec-i --suffix=B "$size_bytes")"
+          sha256="$(sha256sum "$apk_path" | awk '{print $1}')"
+
+          mkdir -p release-assets
+          cp "$apk_path" "release-assets/${apk_name}"
+
+          {
+            echo "apk_name=${apk_name}"
+            echo "app_label=${app_label}"
+            echo "package_name=${package_name}"
+            echo "version_name=${version_name}"
+            echo "version_code=${version_code}"
+            echo "min_sdk=${min_sdk}"
+            echo "target_sdk=${target_sdk}"
+            echo "sha256=${sha256}"
+            echo "size_human=${size_human}"
+          } >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### Android APK"
+            echo ""
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| File | \`${apk_name}\` |"
+            echo "| App Name | ${app_label:-n/a} |"
+            echo "| Package | \`${package_name:-n/a}\` |"
+            echo "| Version | \`${version_name:-n/a}\` (code \`${version_code:-n/a}\`) |"
+            echo "| Android SDK | min ${min_sdk:-n/a} / target ${target_sdk:-n/a} |"
+            echo "| Size | ${size_human} |"
+            echo "| SHA-256 | \`${sha256}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Android artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-apk
+          path: release-assets/
+          if-no-files-found: error
+
+  windows:
+    name: Build Windows App
+    runs-on: windows-latest
+    outputs:
+      asset_name: ${{ steps.package.outputs.asset_name }}
+      sha256: ${{ steps.package.outputs.sha256 }}
+      size_human: ${{ steps.package.outputs.size_human }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r windows/requirements.txt -r desktop/requirements-build.txt
+          python -c "import tkinter, usb, Cryptodome; print('Dependencies OK')"
+
+      - name: Build packaged desktop app
+        shell: pwsh
+        run: python desktop/build_package.py
+
+      - name: Assemble, self-test, and zip Windows bundle
+        id: package
+        shell: python
+        run: |
+          import hashlib
+          import json
+          import os
+          import re
+          import shutil
+          import subprocess
+          import zipfile
+          from pathlib import Path
+
+          repo = Path.cwd()
+          opts = json.loads((repo / "desktop" / "kit_options.json").read_text(encoding="utf-8"))
+          kit = opts.get("kit", "Camera")
+          kit_slug = re.sub(r"[^A-Za-z0-9._-]+", "", kit) or "Camera"
+          app_name = f"{kit} Open Gate"
+          bundle_name = f"{kit_slug}-OpenGate-Windows"
+          zip_name = f"{bundle_name}.zip"
+
+          stage_root = repo / "release-stage"
+          bundle_dir = stage_root / bundle_name
+          if stage_root.exists():
+              shutil.rmtree(stage_root)
+          bundle_dir.mkdir(parents=True)
+
+          # Copy PyInstaller output folder
+          built_app = repo / "desktop" / "dist" / app_name
+          if not built_app.is_dir():
+              raise SystemExit(f"Expected built app directory not found: {built_app}")
+          shutil.copytree(built_app, bundle_dir / app_name)
+
+          # Copy required desktop files
+          (bundle_dir / "desktop").mkdir()
+          for fname in ("kit_options.json", "open_gate_window.py", "run_child.py", "README.md"):
+              src = repo / "desktop" / fname
+              if src.is_file():
+                  shutil.copy2(src, bundle_dir / "desktop" / fname)
+
+          # Copy windows folder (tools + launchers), excluding build/cache/venv artifacts
+          ignore = shutil.ignore_patterns(".venv", "__pycache__", "*.pyc", "camera_private")
+          shutil.copytree(repo / "windows", bundle_dir / "windows", ignore=ignore)
+
+          for root_file in ("README.md", "LICENSE"):
+              src = repo / root_file
+              if src.is_file():
+                  shutil.copy2(src, bundle_dir / root_file)
+
+          # Verify packaged app runs the kit's offline self-test with no external Python/venv
+          exe_path = bundle_dir / app_name / f"{app_name}.exe"
+          apply_script = bundle_dir / opts["apply"]
+          print(f"Running self-test via {exe_path}...")
+          res = subprocess.run(
+              [str(exe_path), "--child", str(apply_script), "--selftest"],
+              cwd=str(bundle_dir),
+              capture_output=True,
+              text=True,
+              encoding="utf-8",
+              errors="replace",
+              timeout=120,
+          )
+          print(res.stdout)
+          if res.stderr:
+              print(res.stderr)
+          if res.returncode != 0:
+              raise SystemExit(f"Packaged Windows app self-test failed with exit code {res.returncode}")
+
+          # Clean any camera_private directory created by self-test before zipping
+          sessions_dir = bundle_dir / opts.get("sessions", "windows/camera_private")
+          if sessions_dir.exists():
+              shutil.rmtree(sessions_dir)
+
+          assets_dir = repo / "release-assets"
+          assets_dir.mkdir(exist_ok=True)
+          zip_path = assets_dir / zip_name
+          with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+              for path in sorted(bundle_dir.rglob("*")):
+                  if path.is_file():
+                      zf.write(path, path.relative_to(stage_root).as_posix())
+
+          sha256 = hashlib.sha256(zip_path.read_bytes()).hexdigest()
+          size_mib = f"{zip_path.stat().st_size / (1024 * 1024):.1f}MiB"
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"asset_name={zip_name}\n")
+              out.write(f"sha256={sha256}\n")
+              out.write(f"size_human={size_mib}\n")
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write(
+                  f"### Windows App\n\n"
+                  f"| Field | Value |\n| --- | --- |\n"
+                  f"| File | `{zip_name}` |\n"
+                  f"| Size | {size_mib} |\n"
+                  f"| SHA-256 | `{sha256}` |\n"
+                  f"| Self-test | Passed |\n"
+              )
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-app
+          path: release-assets/
+          if-no-files-found: error
+
+  macos:
+    name: Build macOS App
+    runs-on: macos-latest
+    outputs:
+      asset_name: ${{ steps.package.outputs.asset_name }}
+      arch: ${{ steps.package.outputs.arch }}
+      sha256: ${{ steps.package.outputs.sha256 }}
+      size_human: ${{ steps.package.outputs.size_human }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --upgrade pip
+          python3 -m pip install -r macos/requirements.txt -r desktop/requirements-build.txt
+          python3 -c "import tkinter, usb, Cryptodome, libusb_package; print('Dependencies OK')"
+
+      - name: Build packaged desktop app
+        shell: bash
+        run: python3 desktop/build_package.py
+
+      - name: Assemble, self-test, and zip macOS bundle
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          arch="$(uname -m)"
+          kit="$(python3 -c "import json; print(json.load(open('desktop/kit_options.json')).get('kit', 'Camera'))")"
+          kit_slug="$(python3 -c "import json, re; k=json.load(open('desktop/kit_options.json')).get('kit', 'Camera'); print(re.sub(r'[^A-Za-z0-9._-]+', '', k) or 'Camera')")"
+          apply_rel="$(python3 -c "import json; print(json.load(open('desktop/kit_options.json'))['apply'])")"
+          sessions_rel="$(python3 -c "import json; print(json.load(open('desktop/kit_options.json')).get('sessions', 'windows/camera_private'))")"
+
+          app_name="${kit} Open Gate"
+          bundle_name="${kit_slug}-OpenGate-macOS"
+          zip_name="${bundle_name}.zip"
+
+          stage_root="${PWD}/release-stage"
+          bundle_dir="${stage_root}/${bundle_name}"
+          rm -rf "$stage_root"
+          mkdir -p "$bundle_dir/desktop" "$bundle_dir/windows"
+
+          # Preserve .app bundle symlinks, frameworks, and permissions with ditto
+          ditto "desktop/dist/${app_name}.app" "${bundle_dir}/${app_name}.app"
+
+          for fname in kit_options.json open_gate_window.py run_child.py README.md; do
+            [ -f "desktop/${fname}" ] && cp "desktop/${fname}" "${bundle_dir}/desktop/${fname}"
+          done
+
+          ditto "macos" "${bundle_dir}/macos"
+          rm -rf "${bundle_dir}/macos/.venv"
+          find "${bundle_dir}/macos" -name '__pycache__' -type d -exec rm -rf {} +
+
+          ditto "windows/tools" "${bundle_dir}/windows/tools"
+          find "${bundle_dir}/windows/tools" -name '__pycache__' -type d -exec rm -rf {} +
+
+          for root_file in README.md LICENSE; do
+            [ -f "$root_file" ] && cp "$root_file" "${bundle_dir}/${root_file}"
+          done
+
+          # Verify packaged .app runs the kit's offline self-test with no external Python/venv
+          app_bin="${bundle_dir}/${app_name}.app/Contents/MacOS/${app_name}"
+          echo "Running self-test via ${app_bin}..."
+          (cd "$bundle_dir" && "$app_bin" --child "${bundle_dir}/${apply_rel}" --selftest)
+
+          # Clean any camera_private directory created by self-test before zipping
+          rm -rf "${bundle_dir}/${sessions_rel}"
+
+          mkdir -p release-assets
+          ditto -c -k --sequesterRsrc --keepParent "$bundle_dir" "release-assets/${zip_name}"
+
+          sha256="$(shasum -a 256 "release-assets/${zip_name}" | awk '{print $1}')"
+          size_bytes="$(stat -f '%z' "release-assets/${zip_name}")"
+          size_human="$(python3 -c "print(f'{${size_bytes} / (1024 * 1024):.1f}MiB')")"
+
+          {
+            echo "asset_name=${zip_name}"
+            echo "arch=${arch}"
+            echo "sha256=${sha256}"
+            echo "size_human=${size_human}"
+          } >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### macOS App (${arch})"
+            echo ""
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| File | \`${zip_name}\` |"
+            echo "| Architecture | \`${arch}\` |"
+            echo "| Size | ${size_human} |"
+            echo "| SHA-256 | \`${sha256}\` |"
+            echo "| Self-test | Passed |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload macOS artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: macos-app
+          path: release-assets/
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: [android, windows, macos]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository metadata
+        uses: actions/checkout@v7
+
+      - name: Download all platform artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create or update GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_TAG: ${{ github.event.inputs.release_tag || '' }}
+          APK_NAME: ${{ needs.android.outputs.apk_name }}
+          APP_LABEL: ${{ needs.android.outputs.app_label }}
+          PACKAGE_NAME: ${{ needs.android.outputs.package_name }}
+          VERSION_NAME: ${{ needs.android.outputs.version_name }}
+          VERSION_CODE: ${{ needs.android.outputs.version_code }}
+          MIN_SDK: ${{ needs.android.outputs.min_sdk }}
+          TARGET_SDK: ${{ needs.android.outputs.target_sdk }}
+          APK_SHA256: ${{ needs.android.outputs.sha256 }}
+          APK_SIZE: ${{ needs.android.outputs.size_human }}
+          WIN_NAME: ${{ needs.windows.outputs.asset_name }}
+          WIN_SHA256: ${{ needs.windows.outputs.sha256 }}
+          WIN_SIZE: ${{ needs.windows.outputs.size_human }}
+          MAC_NAME: ${{ needs.macos.outputs.asset_name }}
+          MAC_ARCH: ${{ needs.macos.outputs.arch }}
+          MAC_SHA256: ${{ needs.macos.outputs.sha256 }}
+          MAC_SIZE: ${{ needs.macos.outputs.size_human }}
+        run: |
+          set -euo pipefail
+
+          short_sha="${GITHUB_SHA:0:7}"
+          commit_subject="$(git log -1 --pretty=%s)"
+
+          if [ -n "$INPUT_TAG" ]; then
+            tag="$INPUT_TAG"
+          elif [ -n "$VERSION_NAME" ]; then
+            tag="v${VERSION_NAME}"
+          else
+            tag="release-${short_sha}"
+          fi
+
+          title="${APP_LABEL:-Open Gate} ${tag}"
+          base_url="https://github.com/${GITHUB_REPOSITORY}/releases/latest/download"
+
+          (
+            cd dist
+            sha256sum "$APK_NAME" "$WIN_NAME" "$MAC_NAME" > SHA256SUMS.txt
+          )
+
+          cat > release-notes.md <<EOF
+          ## Direct Downloads
+
+          | Platform | Download | Size | SHA-256 |
+          | --- | --- | --- | --- |
+          | **Android** (min SDK ${MIN_SDK:-n/a} / target ${TARGET_SDK:-n/a}) | [${APK_NAME}](${base_url}/${APK_NAME}) | ${APK_SIZE} | \`${APK_SHA256}\` |
+          | **Windows** (x64 packaged app + kit) | [${WIN_NAME}](${base_url}/${WIN_NAME}) | ${WIN_SIZE} | \`${WIN_SHA256}\` |
+          | **macOS** (${MAC_ARCH} packaged app + kit) | [${MAC_NAME}](${base_url}/${MAC_NAME}) | ${MAC_SIZE} | \`${MAC_SHA256}\` |
+
+          ### Notes
+          - **Android:** \`${PACKAGE_NAME:-n/a}\` — version \`${VERSION_NAME:-n/a}\` (versionCode \`${VERSION_CODE:-n/a}\`).
+          - **Windows:** Extract the zip and launch the app inside the folder. Installing the \`libusb-win32\` driver with Zadig is still required once (see README).
+          - **macOS:** Extract the zip and open the \`.app\` (unsigned: right-click → **Open** on first launch, or allow in *System Settings → Privacy & Security*).
+          - **Source commit:** \`${short_sha}\` — ${commit_subject}
+
+          Verify downloads with:
+
+          \`\`\`sh
+          sha256sum -c --ignore-missing SHA256SUMS.txt
+          \`\`\`
+          EOF
+
+          assets=(
+            "dist/${APK_NAME}"
+            "dist/${WIN_NAME}"
+            "dist/${MAC_NAME}"
+            "dist/SHA256SUMS.txt"
+          )
+
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Updating existing release ${tag}..."
+            gh release upload "$tag" "${assets[@]}" --clobber
+            gh release edit "$tag" \
+              --title "$title" \
+              --notes-file release-notes.md \
+              --latest
+          else
+            echo "Creating release ${tag}..."
+            gh release create "$tag" "${assets[@]}" \
+              --target "$GITHUB_SHA" \
+              --title "$title" \
+              --notes-file release-notes.md \
+              --latest
+          fi
+
+          release_url="$(gh release view "$tag" --json url --jq .url)"
+          {
+            echo "### Published Release"
+            echo ""
+            echo "- Release: ${release_url}"
+            echo "- Android: ${base_url}/${APK_NAME}"
+            echo "- Windows: ${base_url}/${WIN_NAME}"
+            echo "- macOS: ${base_url}/${MAC_NAME}"
+          } >> "$GITHUB_STEP_SUMMARY"
