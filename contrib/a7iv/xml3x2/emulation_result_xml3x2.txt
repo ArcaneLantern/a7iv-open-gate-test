@@ -1,0 +1,11 @@
+[1/7] level36 check on stock: READY (0 writes, O_RDONLY)
+[2/7] level37 apply: 8 sites written, hook 0x252fdc committed LAST
+[3/7] level36 APPLIED + Unicorn ARM64 NrtMetaWrapper::Init (25 modes) & CalcCodecLevel (38 cases) PASS
+[4/7] idempotency: re-running level37 writes 0 bytes
+[5/7] level38 putback: hook 0x252fdc restored FIRST, bit-exact stock verified
+[6/7] guard & site refusals: 58/58 refused with 0 writes
+[7/7] write-failure rollbacks: 16/16 restored bit-exact
+  libJit_level36_xml3x2_v1.so   17544 B  sha256=d0c00bbb5d90f68af514c470479f9314c914c968d83589e7e279a553890c50fb
+  libJit_level37_xml3x2_v1.so   19176 B  sha256=d640402a7dded76020601b51ea272df859849702fec522d5a01f7c0f628b4648
+  libJit_level38_xml3x2_v1.so   19296 B  sha256=15914d0fd977df690fc101bc77b5da7bf329268467a873e7ea24d95a269db60d
+7 checks passed, 0 failed
